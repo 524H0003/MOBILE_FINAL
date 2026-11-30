@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 
 from app.api.controllers.notifications import NotificationController
+from app.core.time import utc_now
 from app.domain.enums import (
     DeliveryStatus,
     OrderStatus,
@@ -159,7 +160,7 @@ async def test_order_creation_rejects_busy_and_closed_restaurants(session, monke
     """Busy and closed restaurants cannot accept new orders."""
     patch_order_repository_add(monkeypatch)
     customer = await create_user(session)
-    busy = await create_restaurant(session, busy_until=datetime.utcnow() + timedelta(minutes=15))
+    busy = await create_restaurant(session, busy_until=utc_now() + timedelta(minutes=15))
     closed = await create_restaurant(session, status=RestaurantStatus.CLOSED)
     busy_item = await create_menu_item(session, restaurant_id=busy.id)
     closed_item = await create_menu_item(session, restaurant_id=closed.id)
@@ -302,7 +303,7 @@ async def test_notification_stream_emits_published_event(customer_user) -> None:
                 type="ORDER_STATUS",
                 status="CONFIRMED",
                 message="Quán đang chuẩn bị món",
-                created_at=datetime.utcnow(),
+                created_at=utc_now(),
             )
         )
 

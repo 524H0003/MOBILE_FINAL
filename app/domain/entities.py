@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 from pydantic import Field, StringConstraints
 
+from app.core.time import utc_now
 from app.domain.base import DomainEntity
 from app.domain.enums import (
     DeliveryProvider,
@@ -76,7 +77,7 @@ class Restaurant(DomainEntity):
 
     def is_open_at(self, at: datetime | None = None) -> bool:
         """Check opening hours, custom exceptions, and temporary busy status."""
-        now = at or datetime.utcnow()
+        now = at or utc_now()
         if not self.is_active or self.status != RestaurantStatus.ACTIVE:
             return False
         if self.busy_until and self.busy_until > now:
@@ -150,7 +151,7 @@ class Promotion(DomainEntity):
 
     def is_valid(self, at: datetime | None = None) -> bool:
         """Check if promotion is currently valid."""
-        now = at or datetime.utcnow()
+        now = at or utc_now()
         return (
             self.is_active
             and self.start_at <= now <= self.end_at
@@ -253,7 +254,7 @@ class Order(DomainEntity):
         if not self.can_transition_to(new_status):
             raise ValueError(f"Cannot transition from {self.status} to {new_status}")
 
-        now = datetime.utcnow()
+        now = utc_now()
         self.status = new_status
 
         if new_status == OrderStatus.CONFIRMED:
@@ -329,7 +330,7 @@ class Delivery(DomainEntity):
         if not self.can_transition_to(new_status):
             raise ValueError(f"Cannot transition from {self.status} to {new_status}")
 
-        now = datetime.utcnow()
+        now = utc_now()
         self.status = new_status
 
         if new_status == DeliveryStatus.DRIVER_ASSIGNED:

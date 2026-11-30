@@ -16,6 +16,7 @@ from app.api.schemas.categories import CategoryCreate, CategoryResponse, Categor
 from app.api.schemas.common import Page
 from app.api.schemas.menu_items import MenuItemCreate, MenuItemResponse, MenuItemUpdate
 from app.api.schemas.promotions import PromotionCreate, PromotionResponse, PromotionUpdate
+from app.core.time import utc_now
 from app.domain.entities import Category as DomainCategory
 from app.domain.entities import MenuItem as DomainMenuItem
 from app.domain.entities import Promotion as DomainPromotion
@@ -145,7 +146,7 @@ class MenuController(BaseController):  # type: ignore[misc]
         """Create a menu item."""
         await _ensure_restaurant_owner(session, restaurant_id, current_user)
         repo = MenuItemRepository(session)
-        now = datetime.utcnow()
+        now = utc_now()
         modifier_groups = []
         for group in request.modifier_groups:
             group_id = uuid4()
@@ -210,7 +211,7 @@ class MenuController(BaseController):  # type: ignore[misc]
             del data["discounted_price"]
         if "modifier_groups" in data:
             # Handle modifier groups update
-            now = datetime.utcnow()
+            now = utc_now()
             modifier_groups = []
             for group in data["modifier_groups"]:
                 group_id = uuid4()

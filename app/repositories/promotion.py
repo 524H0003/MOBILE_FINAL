@@ -8,6 +8,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.time import utc_now
 from app.domain.entities import Promotion as DomainPromotion
 from app.orm.models import Promotion as PromotionModel
 from app.repositories.base import BaseRepository
@@ -79,7 +80,7 @@ class PromotionRepository(BaseRepository[DomainPromotion, PromotionModel]):
         limit: int = 100,
         offset: int = 0,
     ) -> list[DomainPromotion]:
-        now = at or datetime.utcnow()
+        now = at or utc_now()
         stmt = (
             select(PromotionModel)
             .where(

@@ -69,7 +69,7 @@ async def test_delivery_errors(client_factory, session, owner_user, customer_use
         assert_error(
             invalid_tracking,
             400,
-            "Cannot transition from PENDING_DISPATCH to DeliveryStatus.DELIVERED",
+            "Cannot transition from PENDING_DISPATCH to DELIVERED",
         )
 
     assert delivery.status == DeliveryStatus.PENDING_DISPATCH

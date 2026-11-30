@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.payment import get_payment_adapter
+from app.core.time import utc_now
 from app.domain.entities import Payment as DomainPayment
 from app.domain.enums import PaymentMethod, PaymentStatus
 from app.repositories.order import OrderRepository
@@ -62,7 +62,7 @@ class PaymentService:
         payment.status = result.status
         payment.provider_response = result.provider_response
         if result.status == PaymentStatus.COMPLETED:
-            payment.paid_at = datetime.utcnow()
+            payment.paid_at = utc_now()
 
         return await self._payment_repo.update(payment)
 

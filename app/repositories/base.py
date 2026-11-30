@@ -16,7 +16,7 @@ T = TypeVar("T", bound=DomainEntity)
 M = TypeVar("M", bound=Base)
 
 
-class BaseRepository(Repository[T], Generic[T, M], ABC):
+class BaseRepository(Repository[T], Generic[T, M], ABC):  # noqa: UP046
     """Base repository with common CRUD operations."""
 
     def __init__(self, session: AsyncSession, model: type[M]) -> None:

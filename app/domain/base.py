@@ -10,6 +10,8 @@ from typing import Any, Generic, TypeVar
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
+from app.core.time import utc_now
+
 
 class StrictModel(BaseModel):
     """Base model with strict configuration."""
@@ -43,12 +45,12 @@ class DomainEntity(StrictModel, ABC):
     """Base class for domain entities with identity."""
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     def touch(self) -> None:
         """Update the updated_at timestamp."""
-        self.updated_at = datetime.utcnow()
+        self.updated_at = utc_now()
 
 
 class ValueObject(FrozenStrictModel, ABC):
@@ -61,7 +63,7 @@ class DomainEvent(StrictModel, ABC):
     """Base class for domain events."""
 
     event_id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    occurred_at: datetime = Field(default_factory=datetime.utcnow)
+    occurred_at: datetime = Field(default_factory=utc_now)
     event_type: str = Field(default="")
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
@@ -73,7 +75,7 @@ class DomainEvent(StrictModel, ABC):
 T = TypeVar("T", bound=DomainEntity)
 
 
-class Repository(Generic[T], ABC):
+class Repository(Generic[T], ABC):  # noqa: UP046
     """Abstract base repository."""
 
     async def add(self, entity: T) -> T:

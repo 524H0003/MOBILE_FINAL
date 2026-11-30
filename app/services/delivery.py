@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.delivery import get_delivery_adapter
+from app.core.time import utc_now
 from app.domain.entities import Delivery as DomainDelivery
 from app.domain.enums import DeliveryProvider, DeliveryStatus, OrderStatus
 from app.domain.value_objects import Address, Coordinates, PhoneNumber
@@ -132,7 +132,7 @@ class DeliveryService:
         saved_delivery.driver_vehicle = booking.driver_vehicle
         saved_delivery.driver_license_plate = booking.driver_license_plate
         saved_delivery.tracking_url = booking.tracking_url
-        saved_delivery.assigned_at = datetime.utcnow()
+        saved_delivery.assigned_at = utc_now()
 
         updated = await self._delivery_repo.update(saved_delivery)
         await NotificationService(self._session).notify_delivery_status(order, updated, updated.status)

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.time import utc_now
 from app.domain.enums import DeliveryProvider, DeliveryStatus, OrderStatus, PaymentStatus
 from app.orm.models import Order as OrderModel
 from app.repositories.delivery import DeliveryRepository
@@ -133,7 +134,7 @@ async def test_review_repository_csv_and_ordering(session: AsyncSession) -> None
         restaurant_id=restaurant.id,
         images=["a.jpg", "b.jpg"],
     )
-    older.created_at = datetime.utcnow() - timedelta(days=1)
+    older.created_at = utc_now() - timedelta(days=1)
     await repo.update(older)
     newer_order = await create_order(session, customer_id=customer.id, restaurant_id=restaurant.id)
     newer = await create_review(

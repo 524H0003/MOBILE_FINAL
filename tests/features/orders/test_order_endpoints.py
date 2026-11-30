@@ -95,7 +95,7 @@ async def test_update_order_status(
         assert updated.json()["status"] == "CONFIRMED"
 
         invalid = await client.patch(f"/v1/order/{order.id}/status", json={"status": "DELIVERED"})
-        assert_error(invalid, 400, "Cannot transition from CONFIRMED to OrderStatus.DELIVERED")
+        assert_error(invalid, 400, "Cannot transition from CONFIRMED to DELIVERED")
 
     async with client_factory(customer_user) as client:
         forbidden = await client.patch(f"/v1/order/{order.id}/status", json={"status": "PREPARING"})

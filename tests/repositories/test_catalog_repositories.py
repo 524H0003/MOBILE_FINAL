@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.time import utc_now
 from app.domain.enums import MenuItemStatus, PromotionType, UserRole
 from app.repositories.category import CategoryRepository
 from app.repositories.menu_item import MenuItemRepository
@@ -105,7 +106,7 @@ async def test_promotion_repository_filters_and_uuid_csv(session: AsyncSession) 
     restaurant = await create_restaurant(session)
     item_id = uuid.uuid4()
     category_id = uuid.uuid4()
-    now = datetime.utcnow()
+    now = utc_now()
     active = await create_promotion(
         session,
         restaurant_id=restaurant.id,

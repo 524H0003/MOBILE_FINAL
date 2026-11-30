@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.notification import get_notification_adapter
+from app.core.time import utc_now
 from app.domain.entities import Delivery, Order
 from app.domain.enums import DeliveryStatus, OrderStatus
 from app.repositories.restaurant import RestaurantRepository
@@ -89,7 +90,7 @@ class NotificationService:
                 type=event_type,
                 status=status,
                 message=message,
-                created_at=datetime.utcnow(),
+                created_at=utc_now(),
             )
         )
 

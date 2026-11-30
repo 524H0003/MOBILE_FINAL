@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +15,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.core.time import utc_now
 from app.domain.entities import User as DomainUser
 from app.domain.enums import UserRole
 from app.domain.value_objects import PhoneNumber
@@ -72,7 +72,7 @@ class AuthService:
             raise ValueError("Invalid credentials")
 
         # Update last login
-        user.last_login_at = datetime.utcnow()
+        user.last_login_at = utc_now()
         await self._user_repo.update(user)
 
         # Generate tokens

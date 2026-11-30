@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
 
+from app.core.time import utc_now
 from app.domain.entities import Delivery, Order, OrderItem, Promotion
 from app.domain.enums import DeliveryProvider, DeliveryStatus, OrderStatus, PromotionType
 from app.domain.value_objects import Address, Money, PhoneNumber
@@ -132,7 +133,7 @@ def test_delivery_failed_can_only_be_cancelled() -> None:
 
 def test_promotion_validity() -> None:
     """Promotion validity depends on active flag, window, and usage limit."""
-    now = datetime.utcnow()
+    now = utc_now()
     promotion = Promotion(
         restaurant_id=uuid.uuid4(),
         name="WELCOME",

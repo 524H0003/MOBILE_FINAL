@@ -1,7 +1,5 @@
 """Notification streaming endpoints."""
 
-from __future__ import annotations
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 from typing import Any, TypeVar, cast

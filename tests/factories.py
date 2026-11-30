@@ -9,6 +9,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
+from app.core.time import utc_now
 from app.domain.entities import (
     Category,
     Delivery,
@@ -207,7 +208,7 @@ async def create_promotion(
     if restaurant_id is None:
         restaurant = await create_restaurant(session)
         restaurant_id = restaurant.id
-    now = datetime.utcnow()
+    now = utc_now()
     promotion = Promotion(
         restaurant_id=restaurant_id,
         name=name,
@@ -321,7 +322,7 @@ async def create_payment(
         provider=method,
         provider_transaction_id=transaction_id,
         provider_response=provider_response or {"provider": "MOCK"},
-        paid_at=datetime.utcnow() if status == PaymentStatus.COMPLETED else None,
+        paid_at=utc_now() if status == PaymentStatus.COMPLETED else None,
     )
     return await PaymentRepository(session).add(payment)
 
@@ -347,7 +348,7 @@ async def create_delivery(
         fee=order.delivery_fee,
         driver_phone=PhoneNumber(number=PhoneNumber.normalize(driver_phone)) if driver_phone else None,
         tracking_url=tracking_url,
-        assigned_at=datetime.utcnow() if status != DeliveryStatus.PENDING_DISPATCH else None,
+        assigned_at=utc_now() if status != DeliveryStatus.PENDING_DISPATCH else None,
     )
     return await DeliveryRepository(session).add(delivery)
 

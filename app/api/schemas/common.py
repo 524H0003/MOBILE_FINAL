@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TypeVar
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
 T = TypeVar("T")
 
 
-class Page[T](BaseModel):
+class Page(BaseModel, Generic[T]):  # noqa: UP046
     """Paginated response wrapper."""
 
     model_config = ConfigDict(extra="forbid")

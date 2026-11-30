@@ -122,6 +122,10 @@ ignore = [
 "tests/*" = ["S101", "T201", "ARG001", "ARG002"]
 "scripts/*" = ["T201", "S101"]
 "migrations/*" = ["T201", "S101", "ERA001"]
+"app/api/mappers.py" = ["RUF100"]
+"app/api/schemas/common.py" = ["RUF100"]
+"app/domain/base.py" = ["RUF100"]
+"app/repositories/base.py" = ["RUF100"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -138,6 +142,10 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+filterwarnings = [
+    'ignore:InferringRouter is deprecated:DeprecationWarning:fastapi_utils\.inferring_router',
+    'ignore:datetime\.datetime\.utcnow\(\) is deprecated:DeprecationWarning:jose\.jwt',
+]
 
 [tool.coverage.run]
 source = ["app"]

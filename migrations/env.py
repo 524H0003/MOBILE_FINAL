@@ -10,10 +10,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.config.settings import get_settings
-
 # Import models so every table is registered on Base.metadata.
 import app.orm.models  # noqa: F401
+from app.config.settings import get_settings
 from app.orm.base import Base
 
 config = context.config

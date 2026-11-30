@@ -1,7 +1,7 @@
 """Restaurant controller."""
 
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, TypeVar, cast
 from uuid import UUID
 
@@ -20,6 +20,7 @@ from app.api.schemas.restaurants import (
     RestaurantSummaryResponse,
     RestaurantUpdate,
 )
+from app.core.time import utc_now
 from app.domain.entities import Restaurant as DomainRestaurant
 from app.domain.enums import UserRole
 from app.domain.value_objects import Address, Money, PhoneNumber
@@ -180,9 +181,7 @@ class RestaurantController(BaseController):  # type: ignore[misc]
         if restaurant.owner_id != current_user.id and current_user.role != UserRole.STAFF:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
         restaurant.busy_until = (
-            datetime.utcnow() + timedelta(minutes=request.duration_minutes)
-            if request.duration_minutes is not None
-            else None
+            utc_now() + timedelta(minutes=request.duration_minutes) if request.duration_minutes is not None else None
         )
         restaurant.touch()
         return map_restaurant(await repo.update(restaurant))
