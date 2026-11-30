@@ -18,7 +18,6 @@ dependencies = [
     "sqlalchemy==2.0.34",
     "aiosqlite==0.20.0",
     "greenlet==3.5.6",
-    "alembic==1.13.1",
     "fastapi-utils==0.8.0",
     "typing-inspect==0.9.0",
     "fastapi-controller==0.0.8",
@@ -67,7 +66,6 @@ module = [
     "fastapi.*",
     "pydantic.*",
     "sqlalchemy.*",
-    "alembic.*",
     "fastapi_utils.*",
     "fastapi_controller.*",
 ]
@@ -121,7 +119,6 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "T201", "ARG001", "ARG002"]
 "scripts/*" = ["T201", "S101"]
-"migrations/*" = ["T201", "S101", "ERA001"]
 "app/api/mappers.py" = ["RUF100"]
 "app/api/schemas/common.py" = ["RUF100"]
 "app/domain/base.py" = ["RUF100"]
@@ -149,7 +146,7 @@ filterwarnings = [
 
 [tool.coverage.run]
 source = ["app"]
-omit = ["tests/*", "scripts/*", "migrations/*"]
+omit = ["tests/*", "scripts/*"]
 
 [tool.coverage.report]
 exclude_lines = [

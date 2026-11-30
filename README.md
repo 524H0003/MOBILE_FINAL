@@ -15,7 +15,7 @@ Backend API cho nền tảng D2C F&B, xây dựng bằng FastAPI. Dự án chạ
 docker compose up --build
 ```
 
-Lệnh này sẽ build image, tạo volume `app-data`, chạy `alembic upgrade head` rồi khởi động API tại `http://localhost:8000`.
+Lệnh này sẽ build image, tạo volume `app-data`, tự khởi tạo schema database rồi khởi động API tại `http://localhost:8000`.
 
 Nếu muốn chạy nền:
 
@@ -60,14 +60,14 @@ docker compose down -v              # dừng và XÓA volume (mất dữ liệu 
 
 Dữ liệu SQLite nằm tại `/data/app.db` bên trong named volume `app-data`, nên vẫn tồn tại sau `docker compose down` thông thường. Chỉ `docker compose down -v` mới xóa dữ liệu.
 
-### Kiểm tra migration và database
+### Kiểm tra database
 
 ```bash
-docker compose exec api alembic current
 docker compose exec api ls -l /data/app.db
+curl -fsS http://localhost:8000/health
 ```
 
-Revision mong đợi là `ca63adc51b03 (head)`. Container tự chạy `alembic upgrade head` trước khi uvicorn nhận request; không cần gọi `init_db()` thủ công và không nên chạy cả hai cách trên cùng một database.
+Container tự gọi `init_db()` trong lifespan của ứng dụng trước khi uvicorn nhận request, nên không cần chạy lệnh khởi tạo schema thủ công.
 
 ## 2. Cấu hình
 
@@ -110,8 +110,9 @@ Yêu cầu Python 3.13 trở lên.
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-alembic upgrade head
 uvicorn app.main:app --reload
+
+Ứng dụng tự tạo schema qua `init_db()` trong lifespan, không cần lệnh migration.
 ```
 
 Chạy test:
@@ -124,7 +125,7 @@ Mặc định local dùng `sqlite+aiosqlite:///./app.db`, tức file `app.db` �
 
 ## 4. Cấu trúc file Docker
 
-- `Dockerfile`: base `python:3.13-slim`, chạy ứng dụng với user không phải root, tự migration rồi `exec uvicorn`.
+- `Dockerfile`: base `python:3.13-slim`, chạy ứng dụng với user không phải root, tự khởi tạo schema rồi `exec uvicorn`.
 - `.dockerignore`: loại `.env`, database, cache, test và các file không cần thiết khỏi build context.
 - `docker-compose.yml`: cấu hình cổng, biến môi trường, volume `app-data` và healthcheck.
 

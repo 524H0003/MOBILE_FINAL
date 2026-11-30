@@ -22,6 +22,7 @@ from app.api.controllers import (  # noqa: F401
     users,
 )
 from app.api.controllers.base import BaseController
+from app.config.database import close_db, init_db
 from app.config.settings import get_settings
 
 
@@ -34,9 +35,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     print(f"Environment: {settings.environment}")
     print(f"Database: {settings.database_url}")
 
+    await init_db()
+
     yield
 
     # Shutdown
+    await close_db()
     print(f"Shutting down {settings.app_name}")
 
 

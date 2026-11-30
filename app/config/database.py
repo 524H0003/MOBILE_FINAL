@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+import app.orm.models as _orm_models  # noqa: F401
 from app.config.settings import get_settings
 from app.orm.base import Base
 
