@@ -8,7 +8,6 @@ from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
-from app.api.mappers import map_user_profile
 from app.api.schemas.auth import (
     LoginRequest,
     RefreshTokenRequest,
@@ -49,7 +48,7 @@ class AuthController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-        return map_user_profile(user)
+        return UserProfileResponse.model_validate(user)
 
     @typed_post("/login")
     async def login(self, request: LoginRequest, session: DbSession) -> TokenResponse:
@@ -86,4 +85,4 @@ class AuthController(BaseController):  # type: ignore[misc]
     @typed_get("/me")
     async def me(self, current_user: CurrentUser) -> UserProfileResponse:
         """Get current user profile."""
-        return map_user_profile(current_user)
+        return UserProfileResponse.model_validate(current_user)

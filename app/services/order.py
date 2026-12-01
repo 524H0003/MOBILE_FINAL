@@ -36,17 +36,6 @@ class OrderItemInput(TypedDict):
     modifier_ids: list[uuid.UUID]
 
 
-class AddressInput(TypedDict):
-    """Input for a delivery address."""
-
-    street: str
-    ward: str
-    district: str
-    city: str
-    latitude: float | None
-    longitude: float | None
-
-
 class OrderService:
     """Order service for order management."""
 
@@ -64,7 +53,7 @@ class OrderService:
         customer_id: uuid.UUID,
         restaurant_id: uuid.UUID,
         items: list[OrderItemInput],
-        delivery_address: AddressInput,
+        delivery_address: Address,
         promotion_code: str | None = None,
         delivery_provider: DeliveryProvider = DeliveryProvider.AHAMOVE,
         notes: str | None = None,
@@ -197,7 +186,7 @@ class OrderService:
     async def _calculate_delivery_fee(
         self,
         restaurant: DomainRestaurant,
-        delivery_address: AddressInput,
+        delivery_address: Address,
         delivery_provider: DeliveryProvider,
     ) -> tuple[Decimal, Coordinates | None]:
         """Calculate delivery fee and dropoff coordinates."""
@@ -211,15 +200,15 @@ class OrderService:
         )
         dropoff_coordinates = (
             Coordinates(
-                latitude=delivery_address["latitude"] or 0.0,
-                longitude=delivery_address["longitude"] or 0.0,
+                latitude=delivery_address.latitude or 0.0,
+                longitude=delivery_address.longitude or 0.0,
             )
-            if delivery_address.get("latitude") is not None and delivery_address.get("longitude") is not None
+            if delivery_address.latitude is not None and delivery_address.longitude is not None
             else None
         )
         quote = await self._delivery_service.get_quote(
             pickup=restaurant.address,
-            dropoff=Address(**delivery_address),
+            dropoff=delivery_address,
             provider=delivery_provider,
             pickup_coordinates=pickup_coordinates,
             dropoff_coordinates=dropoff_coordinates,
@@ -401,13 +390,6 @@ class OrderService:
             customer_id=customer_id,
             restaurant_id=original_order.restaurant_id,
             items=items,
-            delivery_address={
-                "street": original_order.delivery_address.street,
-                "ward": original_order.delivery_address.ward,
-                "district": original_order.delivery_address.district,
-                "city": original_order.delivery_address.city,
-                "latitude": original_order.delivery_address.latitude,
-                "longitude": original_order.delivery_address.longitude,
-            },
+            delivery_address=original_order.delivery_address,
             notes=original_order.customer_note,
         )

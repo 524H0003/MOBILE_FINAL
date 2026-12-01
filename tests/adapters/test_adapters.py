@@ -51,8 +51,8 @@ async def test_delivery_quote_uses_coordinates_when_available() -> None:
 async def test_delivery_quote_uses_default_distance() -> None:
     """Quote falls back to 3km when coordinates are missing."""
     adapter = MockDeliveryAdapter(DeliveryProvider.AHAMOVE)
-    pickup = Address(street="A", ward="W", district="D", city="C")
-    dropoff = Address(street="B", ward="W", district="D", city="C")
+    pickup = Address(address="A")
+    dropoff = Address(address="B")
 
     quote = await adapter.get_quote(pickup=pickup, dropoff=dropoff)
 

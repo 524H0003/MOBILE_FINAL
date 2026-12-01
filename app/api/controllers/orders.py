@@ -10,7 +10,6 @@ from fastapi_controller import controller
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
-from app.api.mappers import map_order, map_order_summary, map_page
 from app.api.schemas.common import Page
 from app.api.schemas.orders import (
     OrderCreate,
@@ -21,7 +20,7 @@ from app.api.schemas.orders import (
 from app.domain.enums import PaymentStatus, UserRole
 from app.repositories.payment import PaymentRepository
 from app.repositories.restaurant import RestaurantRepository
-from app.services.order import AddressInput, OrderItemInput, OrderService
+from app.services.order import OrderItemInput, OrderService
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -68,24 +67,12 @@ class OrderController(BaseController):  # type: ignore[misc]
             }
             for item in request.items
         ]
-        address: AddressInput = {
-            "street": request.delivery_address.street,
-            "ward": request.delivery_address.ward,
-            "district": request.delivery_address.district,
-            "city": request.delivery_address.city,
-            "latitude": (
-                float(request.delivery_address.latitude) if request.delivery_address.latitude is not None else None
-            ),
-            "longitude": (
-                float(request.delivery_address.longitude) if request.delivery_address.longitude is not None else None
-            ),
-        }
         try:
             order = await service.create_order(
                 customer_id=current_user.id,
                 restaurant_id=request.restaurant_id,
                 items=items,
-                delivery_address=address,
+                delivery_address=request.delivery_address,
                 promotion_code=request.promotion_code,
                 delivery_provider=request.delivery_provider,
                 notes=request.notes,
@@ -94,7 +81,9 @@ class OrderController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return map_order(order, restaurant_name=restaurant_name, payment_status=payment_status)
+        return OrderResponse.model_validate(
+            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
+        )
 
     @typed_get("/{order_id}")
     async def get_order(self, order_id: UUID, session: DbSession, current_user: CurrentUser) -> OrderResponse:
@@ -113,7 +102,9 @@ class OrderController(BaseController):  # type: ignore[misc]
             if not owns_restaurant:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return map_order(order, restaurant_name=restaurant_name, payment_status=payment_status)
+        return OrderResponse.model_validate(
+            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
+        )
 
     @typed_get("/")
     async def list_orders(
@@ -138,8 +129,12 @@ class OrderController(BaseController):  # type: ignore[misc]
         mapped: list[OrderSummaryResponse] = []
         for order in orders:
             restaurant_name, payment_status = await _order_response_context(session, order)
-            mapped.append(map_order_summary(order, restaurant_name=restaurant_name, payment_status=payment_status))
-        return map_page(mapped, total=len(orders), page=pagination.page, size=pagination.limit)
+            mapped.append(
+                OrderSummaryResponse.model_validate(
+                    {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
+                )
+            )
+        return Page.build(mapped, total=len(orders), page=pagination.page, size=pagination.limit)
 
     @typed_patch("/{order_id}/status")
     async def update_order_status(
@@ -158,7 +153,9 @@ class OrderController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return map_order(order, restaurant_name=restaurant_name, payment_status=payment_status)
+        return OrderResponse.model_validate(
+            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
+        )
 
     @typed_post("/{order_id}/reorder")
     async def reorder(self, order_id: UUID, session: DbSession, current_user: CurrentUser) -> OrderResponse:
@@ -169,4 +166,6 @@ class OrderController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return map_order(order, restaurant_name=restaurant_name, payment_status=payment_status)
+        return OrderResponse.model_validate(
+            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
+        )

@@ -30,8 +30,8 @@ def _delivery(status: DeliveryStatus = DeliveryStatus.PENDING_DISPATCH) -> Deliv
         order_id=uuid.uuid4(),
         provider=DeliveryProvider.AHAMOVE,
         status=status,
-        pickup_address=address(street="Restaurant Street"),
-        dropoff_address=address(street="Customer Street"),
+        pickup_address=address(address="Restaurant Street"),
+        dropoff_address=address(address="Customer Street"),
     )
 
 
@@ -164,7 +164,7 @@ def test_domain_entity_validation() -> None:
         Delivery(
             order_id=uuid.uuid4(),
             provider=DeliveryProvider.AHAMOVE,
-            pickup_address=Address(street="", ward="W", district="D", city="C"),
+            pickup_address=Address(address=""),
             dropoff_address=address(),
             driver_phone=PhoneNumber(number="123"),
         )

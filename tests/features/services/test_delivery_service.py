@@ -18,8 +18,8 @@ from tests.helpers import patch_order_repository_add
 async def test_get_quote_returns_mock_pricing(session) -> None:
     """Quote uses distance-based mock pricing."""
     service = DeliveryService(session)
-    pickup = Address(street="A", ward="W", district="D", city="C")
-    dropoff = Address(street="B", ward="W", district="D", city="C")
+    pickup = Address(address="A")
+    dropoff = Address(address="B")
 
     quote = await service.get_quote(
         pickup=pickup,

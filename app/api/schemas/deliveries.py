@@ -9,19 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.enums import DeliveryProvider, DeliveryStatus
-
-
-class DeliveryAddress(BaseModel):
-    """Delivery address schema."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    street: str = Field(..., min_length=1, max_length=255)
-    ward: str = Field(..., min_length=1, max_length=100)
-    district: str = Field(..., min_length=1, max_length=100)
-    city: str = Field(..., min_length=1, max_length=100)
-    latitude: Decimal | None = None
-    longitude: Decimal | None = None
+from app.domain.types import AddressType, CoordinatesType, MoneyType, PhoneNumberType
 
 
 class DeliveryQuoteRequest(BaseModel):
@@ -29,8 +17,8 @@ class DeliveryQuoteRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    pickup: DeliveryAddress
-    dropoff: DeliveryAddress
+    pickup: AddressType
+    dropoff: AddressType
     provider: DeliveryProvider = DeliveryProvider.AHAMOVE
 
 
@@ -40,7 +28,7 @@ class DeliveryQuoteResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: DeliveryProvider
-    fee: Decimal
+    fee: MoneyType
     distance_km: Decimal
     estimated_duration_minutes: int
 
@@ -56,15 +44,16 @@ class DeliveryResponse(BaseModel):
     provider: DeliveryProvider | None = None
     provider_order_id: str | None = None
     driver_name: str | None = None
-    driver_phone: str | None = None
+    driver_phone: PhoneNumberType | None = None
     driver_vehicle: str | None = None
     driver_license_plate: str | None = None
+    driver_current_location: CoordinatesType | None = None
     distance_km: Decimal | None = None
     estimated_duration_minutes: int | None = None
     tracking_url: str | None = None
-    pickup_address: DeliveryAddress
-    dropoff_address: DeliveryAddress
-    fee: Decimal
+    pickup_address: AddressType
+    dropoff_address: AddressType
+    fee: MoneyType
     estimated_pickup_at: datetime | None = None
     estimated_dropoff_at: datetime | None = None
     picked_up_at: datetime | None = None
@@ -88,7 +77,7 @@ class DeliveryTrackingUpdate(BaseModel):
 
     status: DeliveryStatus
     driver_name: str | None = None
-    driver_phone: str | None = None
+    driver_phone: PhoneNumberType | None = None
     driver_vehicle: str | None = None
     driver_license_plate: str | None = None
     tracking_url: str | None = None

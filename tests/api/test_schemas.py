@@ -31,10 +31,7 @@ from app.domain.enums import (
 
 def _order_address() -> dict[str, object]:
     return {
-        "street": "123 Main Street",
-        "ward": "Ward 1",
-        "district": "District 1",
-        "city": "Ho Chi Minh City",
+        "address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City",
     }
 
 
@@ -85,10 +82,7 @@ def test_restaurant_create_validation() -> None:
     """Restaurant schemas validate radius and time formats."""
     request = RestaurantCreate(
         name="Test Restaurant",
-        street="123 Main Street",
-        ward="Ward 1",
-        district="District 1",
-        city="Ho Chi Minh City",
+        address={"address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City"},
         phone="0912345678",
         opening_time=time(8, 0),
         closing_time=time(22, 0),
@@ -102,10 +96,7 @@ def test_restaurant_create_validation() -> None:
     with pytest.raises(ValidationError):
         RestaurantCreate(
             name="Test Restaurant",
-            street="123 Main Street",
-            ward="Ward 1",
-            district="District 1",
-            city="Ho Chi Minh City",
+            address={"address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City"},
             phone="0912345678",
             opening_time=time(8, 0),
             closing_time=time(22, 0),

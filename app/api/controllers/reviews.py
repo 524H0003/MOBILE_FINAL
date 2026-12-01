@@ -10,7 +10,6 @@ from fastapi_controller import controller
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
-from app.api.mappers import map_page, map_review
 from app.api.schemas.common import Page
 from app.api.schemas.reviews import ReviewCreate, ReviewResponse
 from app.services.review import ReviewService
@@ -47,7 +46,7 @@ class ReviewController(BaseController):  # type: ignore[misc]
             )
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_review(review)
+        return ReviewResponse.model_validate(review)
 
     @typed_get("/restaurants/{restaurant_id}/reviews")
     async def list_reviews(
@@ -56,8 +55,8 @@ class ReviewController(BaseController):  # type: ignore[misc]
         """List reviews for a restaurant."""
         service = ReviewService(session)
         reviews = await service.get_restaurant_reviews(restaurant_id, limit=pagination.limit, offset=pagination.offset)
-        return map_page(
-            [map_review(r) for r in reviews],
+        return Page.build(
+            [ReviewResponse.model_validate(r) for r in reviews],
             total=len(reviews),
             page=pagination.page,
             size=pagination.limit,

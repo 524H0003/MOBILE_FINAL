@@ -64,12 +64,9 @@ def test_money_comparisons() -> None:
 
 
 def test_address_full_address_and_validation() -> None:
-    """Address formats its parts and validates coordinates."""
+    """Address stores the full address and validates coordinates."""
     value = Address(
-        street="123 Main Street",
-        ward="Ward 1",
-        district="District 1",
-        city="Ho Chi Minh City",
+        address="123 Main Street, Ward 1, District 1, Ho Chi Minh City",
         latitude=10.0,
         longitude=106.0,
     )
@@ -77,9 +74,9 @@ def test_address_full_address_and_validation() -> None:
     assert value.full_address() == "123 Main Street, Ward 1, District 1, Ho Chi Minh City"
 
     with pytest.raises(ValidationError):
-        Address(street="", ward="Ward 1", district="District 1", city="City")
+        Address(address="x" * 501)
     with pytest.raises(ValidationError):
-        Address(street="Street", ward="Ward", district="District", city="City", latitude=91)
+        Address(address="Street", latitude=91)
 
 
 @pytest.mark.parametrize(

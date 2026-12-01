@@ -113,10 +113,7 @@ def test_phone_helpers() -> None:
 def test_address_and_coordinates_helpers() -> None:
     """address builds a value object; coordinates requires both axes."""
     built = address(
-        street="1 Main",
-        ward="Ward 1",
-        district="District 1",
-        city="HCMC",
+        address="1 Main, Ward 1, District 1, HCMC",
         latitude=10.0,
         longitude=106.0,
     )

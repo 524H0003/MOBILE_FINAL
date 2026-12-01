@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.schemas.modifiers import ModifierGroupCreate, ModifierGroupResponse
 from app.domain.enums import MenuItemStatus
+from app.domain.types import MoneyType, PositiveMoneyType
 
 
 class MenuItemBase(BaseModel):
@@ -19,8 +19,8 @@ class MenuItemBase(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
-    price: Decimal = Field(..., gt=Decimal("0"))
-    discounted_price: Decimal | None = Field(default=None, ge=Decimal("0"))
+    price: PositiveMoneyType
+    discounted_price: MoneyType | None = None
     image_url: str | None = None
     status: MenuItemStatus = MenuItemStatus.AVAILABLE
     is_featured: bool = False
@@ -44,8 +44,8 @@ class MenuItemUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
-    price: Decimal | None = Field(default=None, gt=Decimal("0"))
-    discounted_price: Decimal | None = Field(default=None, ge=Decimal("0"))
+    price: PositiveMoneyType | None = None
+    discounted_price: MoneyType | None = None
     image_url: str | None = None
     category_id: UUID | None = None
     status: MenuItemStatus | None = None
@@ -75,8 +75,8 @@ class MenuItemSummaryResponse(BaseModel):
 
     id: UUID
     name: str
-    price: Decimal
-    discounted_price: Decimal | None = None
+    price: MoneyType
+    discounted_price: MoneyType | None = None
     image_url: str | None = None
     status: MenuItemStatus
     preparation_time_minutes: int

@@ -9,7 +9,6 @@ from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
-from app.api.mappers import map_payment
 from app.api.schemas.payments import PaymentMethodSelection, PaymentResponse
 from app.services.payment import PaymentService
 
@@ -39,7 +38,7 @@ class PaymentController(BaseController):  # type: ignore[misc]
             payment = await service.create_payment(order_id=order_id, method=request.method)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_payment(payment)
+        return PaymentResponse.model_validate(payment)
 
     @typed_get("/{order_id}/payments")
     async def get_payment(self, order_id: UUID, session: DbSession, current_user: CurrentUser) -> PaymentResponse:
@@ -48,7 +47,7 @@ class PaymentController(BaseController):  # type: ignore[misc]
         payment = await service.get_payment_by_order(order_id)
         if not payment:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
-        return map_payment(payment)
+        return PaymentResponse.model_validate(payment)
 
     @typed_post("/payments/{payment_id}/confirm")
     async def confirm_payment(self, payment_id: UUID, session: DbSession, current_user: CurrentUser) -> PaymentResponse:
@@ -58,7 +57,7 @@ class PaymentController(BaseController):  # type: ignore[misc]
             payment = await service.confirm_payment(payment_id)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_payment(payment)
+        return PaymentResponse.model_validate(payment)
 
     @typed_post("/payments/{payment_id}/refund")
     async def refund_payment(self, payment_id: UUID, session: DbSession, current_user: CurrentUser) -> PaymentResponse:
@@ -68,4 +67,4 @@ class PaymentController(BaseController):  # type: ignore[misc]
             payment = await service.refund_payment(payment_id)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_payment(payment)
+        return PaymentResponse.model_validate(payment)

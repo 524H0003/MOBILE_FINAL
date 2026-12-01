@@ -9,6 +9,13 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.enums import DiscountType, PromotionStatus
+from app.domain.types import MoneyType
+from app.domain.value_objects import Money
+
+
+def _zero_money() -> Money:
+    """Default zero money amount."""
+    return Money(amount=Decimal("0"))
 
 
 class PromotionBase(BaseModel):
@@ -21,8 +28,8 @@ class PromotionBase(BaseModel):
     description: str | None = None
     discount_type: DiscountType
     discount_value: Decimal = Field(..., ge=Decimal("0"))
-    minimum_order_amount: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
-    maximum_discount_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
+    minimum_order_amount: MoneyType = Field(default_factory=_zero_money)
+    maximum_discount_amount: MoneyType | None = None
     start_date: date
     end_date: date
     usage_limit: int | None = Field(default=None, ge=1)
@@ -48,8 +55,8 @@ class PromotionUpdate(BaseModel):
     description: str | None = None
     discount_type: DiscountType | None = None
     discount_value: Decimal | None = Field(default=None, ge=Decimal("0"))
-    minimum_order_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
-    maximum_discount_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
+    minimum_order_amount: MoneyType | None = None
+    maximum_discount_amount: MoneyType | None = None
     start_date: date | None = None
     end_date: date | None = None
     usage_limit: int | None = Field(default=None, ge=1)

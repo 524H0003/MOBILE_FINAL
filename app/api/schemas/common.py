@@ -20,6 +20,17 @@ class Page(BaseModel, Generic[T]):  # noqa: UP046
     size: int
     pages: int
 
+    @classmethod
+    def build(cls, items: list[T], *, total: int, page: int, size: int) -> Page[T]:
+        """Build a page, deriving the page count from the total and size."""
+        return cls(
+            items=items,
+            total=total,
+            page=page,
+            size=size,
+            pages=(total + size - 1) // size if size else 0,
+        )
+
 
 class ErrorResponse(BaseModel):
     """Standard error response."""

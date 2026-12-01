@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.enums import RestaurantStatus
+from app.domain.types import AddressType, MoneyType, PhoneNumberType
 
 
 class RestaurantBase(BaseModel):
@@ -19,20 +20,15 @@ class RestaurantBase(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
-    street: str = Field(..., min_length=1, max_length=255)
-    ward: str = Field(..., min_length=1, max_length=100)
-    district: str = Field(..., min_length=1, max_length=100)
-    city: str = Field(..., min_length=1, max_length=100)
-    latitude: Decimal | None = None
-    longitude: Decimal | None = None
-    phone: str = Field(..., min_length=10, max_length=15)
+    address: AddressType
+    phone: PhoneNumberType
     email: str | None = Field(default=None, max_length=255)
     cuisine_type: str | None = Field(default=None, max_length=100)
     opening_time: time
     closing_time: time
     delivery_radius_km: Decimal = Field(..., ge=Decimal("0.1"), le=Decimal("100.0"))
-    minimum_order_amount: Decimal = Field(..., ge=Decimal("0"))
-    delivery_fee: Decimal = Field(..., ge=Decimal("0"))
+    minimum_order_amount: MoneyType
+    delivery_fee: MoneyType
     status: RestaurantStatus = RestaurantStatus.PENDING
     busy_until: datetime | None = None
     weekly_schedule: dict[str, dict[str, object]] = Field(default_factory=dict)
@@ -54,20 +50,15 @@ class RestaurantUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
-    street: str | None = Field(default=None, min_length=1, max_length=255)
-    ward: str | None = Field(default=None, min_length=1, max_length=100)
-    district: str | None = Field(default=None, min_length=1, max_length=100)
-    city: str | None = Field(default=None, min_length=1, max_length=100)
-    latitude: Decimal | None = None
-    longitude: Decimal | None = None
-    phone: str | None = Field(default=None, min_length=10, max_length=15)
+    address: AddressType | None = None
+    phone: PhoneNumberType | None = None
     email: str | None = Field(default=None, max_length=255)
     cuisine_type: str | None = Field(default=None, max_length=100)
     opening_time: time | None = None
     closing_time: time | None = None
     delivery_radius_km: Decimal | None = Field(default=None, ge=Decimal("0.1"), le=Decimal("100.0"))
-    minimum_order_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
-    delivery_fee: Decimal | None = Field(default=None, ge=Decimal("0"))
+    minimum_order_amount: MoneyType | None = None
+    delivery_fee: MoneyType | None = None
     status: RestaurantStatus | None = None
     busy_until: datetime | None = None
     weekly_schedule: dict[str, dict[str, object]] | None = None
@@ -104,7 +95,7 @@ class RestaurantSummaryResponse(BaseModel):
     name: str
     cuisine_type: str | None = None
     status: RestaurantStatus
-    minimum_order_amount: Decimal
-    delivery_fee: Decimal
+    minimum_order_amount: MoneyType
+    delivery_fee: MoneyType
     avatar_url: str | None = None
     cover_url: str | None = None

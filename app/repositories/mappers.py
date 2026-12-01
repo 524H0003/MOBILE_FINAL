@@ -35,19 +35,13 @@ def phone_optional(number: str | None) -> PhoneNumber | None:
 
 def address(
     *,
-    street: str,
-    ward: str,
-    district: str,
-    city: str,
+    address: str,
     latitude: float | None = None,
     longitude: float | None = None,
 ) -> Address:
     """Build Address value object."""
     return Address(
-        street=street,
-        ward=ward,
-        district=district,
-        city=city,
+        address=address,
         latitude=latitude,
         longitude=longitude,
     )

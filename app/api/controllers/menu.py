@@ -11,7 +11,6 @@ from fastapi_controller import controller
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
-from app.api.mappers import map_category, map_menu_item, map_page, map_promotion
 from app.api.schemas.categories import CategoryCreate, CategoryResponse, CategoryUpdate
 from app.api.schemas.common import Page
 from app.api.schemas.menu_items import MenuItemCreate, MenuItemResponse, MenuItemUpdate
@@ -73,8 +72,8 @@ class MenuController(BaseController):  # type: ignore[misc]
         """List categories for a restaurant."""
         repo = CategoryRepository(session)
         categories = await repo.get_by_restaurant(restaurant_id, limit=pagination.limit, offset=pagination.offset)
-        return map_page(
-            [map_category(c) for c in categories],
+        return Page.build(
+            [CategoryResponse.model_validate(c) for c in categories],
             total=len(categories),
             page=pagination.page,
             size=pagination.limit,
@@ -94,7 +93,7 @@ class MenuController(BaseController):  # type: ignore[misc]
             display_order=request.display_order,
         )
         saved = await repo.add(category)
-        return map_category(saved)
+        return CategoryResponse.model_validate(saved)
 
     @typed_patch("/categories/{category_id}")
     async def update_category(
@@ -111,7 +110,7 @@ class MenuController(BaseController):  # type: ignore[misc]
                 setattr(category, field, value)
         category.touch()
         saved = await repo.update(category)
-        return map_category(saved)
+        return CategoryResponse.model_validate(saved)
 
     @typed_delete("/categories/{category_id}")
     async def delete_category(self, category_id: UUID, session: DbSession, current_user: CurrentUser) -> dict[str, str]:
@@ -132,8 +131,8 @@ class MenuController(BaseController):  # type: ignore[misc]
         """List menu items for a restaurant."""
         repo = MenuItemRepository(session)
         items = await repo.get_by_restaurant(restaurant_id, limit=pagination.limit, offset=pagination.offset)
-        return map_page(
-            [map_menu_item(i) for i in items],
+        return Page.build(
+            [MenuItemResponse.model_validate(i) for i in items],
             total=len(items),
             page=pagination.page,
             size=pagination.limit,
@@ -190,7 +189,7 @@ class MenuController(BaseController):  # type: ignore[misc]
             modifier_groups=modifier_groups,
         )
         saved = await repo.add(item)
-        return map_menu_item(saved)
+        return MenuItemResponse.model_validate(saved)
 
     @typed_patch("/items/{item_id}")
     async def update_menu_item(
@@ -245,7 +244,7 @@ class MenuController(BaseController):  # type: ignore[misc]
                 setattr(item, field, value)
         item.touch()
         saved = await repo.update(item)
-        return map_menu_item(saved)
+        return MenuItemResponse.model_validate(saved)
 
     @typed_delete("/items/{item_id}")
     async def delete_menu_item(self, item_id: UUID, session: DbSession, current_user: CurrentUser) -> dict[str, str]:
@@ -266,8 +265,8 @@ class MenuController(BaseController):  # type: ignore[misc]
         """List promotions for a restaurant."""
         repo = PromotionRepository(session)
         promotions = await repo.get_by_restaurant(restaurant_id, limit=pagination.limit, offset=pagination.offset)
-        return map_page(
-            [map_promotion(p) for p in promotions],
+        return Page.build(
+            [PromotionResponse.model_validate(p) for p in promotions],
             total=len(promotions),
             page=pagination.page,
             size=pagination.limit,
@@ -299,7 +298,7 @@ class MenuController(BaseController):  # type: ignore[misc]
             applicable_category_ids=request.applicable_category_ids,
         )
         saved = await repo.add(promotion)
-        return map_promotion(saved)
+        return PromotionResponse.model_validate(saved)
 
     @typed_patch("/promotions/{promotion_id}")
     async def update_promotion(
@@ -320,7 +319,7 @@ class MenuController(BaseController):  # type: ignore[misc]
                 setattr(promotion, field, value)
         promotion.touch()
         saved = await repo.update(promotion)
-        return map_promotion(saved)
+        return PromotionResponse.model_validate(saved)
 
     @typed_delete("/promotions/{promotion_id}")
     async def delete_promotion(

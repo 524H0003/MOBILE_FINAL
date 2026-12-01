@@ -9,9 +9,7 @@ from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
-from app.api.mappers import map_delivery
 from app.api.schemas.deliveries import (
-    DeliveryAddress,
     DeliveryDispatchRequest,
     DeliveryQuoteRequest,
     DeliveryQuoteResponse,
@@ -19,7 +17,7 @@ from app.api.schemas.deliveries import (
     DeliveryTrackingUpdate,
 )
 from app.domain.enums import UserRole
-from app.domain.value_objects import Address, Coordinates
+from app.domain.value_objects import Coordinates
 from app.services.delivery import DeliveryService
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -50,18 +48,8 @@ class DeliveryController(BaseController):  # type: ignore[misc]
         """Quote shipping fee from AhaMove/Lalamove before payment."""
         service = DeliveryService(session)
 
-        def to_address(value: DeliveryAddress) -> Address:
-            return Address(
-                street=value.street,
-                ward=value.ward,
-                district=value.district,
-                city=value.city,
-                latitude=float(value.latitude) if value.latitude is not None else None,
-                longitude=float(value.longitude) if value.longitude is not None else None,
-            )
-
-        pickup = to_address(request.pickup)
-        dropoff = to_address(request.dropoff)
+        pickup = request.pickup
+        dropoff = request.dropoff
         quote = await service.get_quote(
             pickup=pickup,
             dropoff=dropoff,
@@ -86,7 +74,7 @@ class DeliveryController(BaseController):  # type: ignore[misc]
         delivery = await service.get_delivery_by_order(order_id)
         if not delivery:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Delivery not found")
-        return map_delivery(delivery)
+        return DeliveryResponse.model_validate(delivery)
 
     @typed_post("/{order_id}/delivery/dispatch")
     async def dispatch_delivery(
@@ -104,7 +92,7 @@ class DeliveryController(BaseController):  # type: ignore[misc]
             delivery = await service.auto_dispatch(order_id, request.provider)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_delivery(delivery)
+        return DeliveryResponse.model_validate(delivery)
 
     @typed_patch("/{order_id}/delivery/tracking")
     async def update_tracking(
@@ -128,4 +116,4 @@ class DeliveryController(BaseController):  # type: ignore[misc]
             )
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_delivery(delivery)
+        return DeliveryResponse.model_validate(delivery)

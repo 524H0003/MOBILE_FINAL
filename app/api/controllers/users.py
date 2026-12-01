@@ -10,7 +10,6 @@ from fastapi_controller import controller
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import DbSession, require_roles
 from app.api.deps.pagination import PaginationDep
-from app.api.mappers import map_page, map_user
 from app.api.schemas.auth import ChangePasswordRequest
 from app.api.schemas.common import Page
 from app.api.schemas.users import UserCreate, UserResponse, UserUpdate
@@ -46,8 +45,8 @@ class UserController(BaseController):  # type: ignore[misc]
         """List users (staff only)."""
         repo = UserRepository(session)
         users = await repo.list(limit=pagination.limit, offset=pagination.offset)
-        return map_page(
-            [map_user(u) for u in users],
+        return Page.build(
+            [UserResponse.model_validate(u) for u in users],
             total=len(users),
             page=pagination.page,
             size=pagination.limit,
@@ -62,7 +61,7 @@ class UserController(BaseController):  # type: ignore[misc]
         user = await service.get_user_by_id(user_id)
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        return map_user(user)
+        return UserResponse.model_validate(user)
 
     @typed_post("/")
     async def create_user(
@@ -80,7 +79,7 @@ class UserController(BaseController):  # type: ignore[misc]
             )
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        return map_user(user)
+        return UserResponse.model_validate(user)
 
     @typed_patch("/{user_id}")
     async def update_user(
@@ -100,7 +99,7 @@ class UserController(BaseController):  # type: ignore[misc]
                 setattr(user, field, value)
         user.touch()
         saved = await repo.update(user)
-        return map_user(saved)
+        return UserResponse.model_validate(saved)
 
     @typed_post("/{user_id}/change-password")
     async def change_password(

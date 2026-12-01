@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.types import MoneyType
 from app.domain.value_objects import Money
 
 
@@ -16,7 +17,7 @@ class ModifierCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(..., min_length=1, max_length=200)
-    price: Decimal = Field(default=Decimal("0"), ge=0)
+    price: MoneyType = Field(default_factory=lambda: Money(amount=Decimal("0")))
 
 
 class ModifierGroupCreate(BaseModel):
@@ -38,7 +39,7 @@ class ModifierResponse(BaseModel):
 
     id: UUID
     name: str = Field(..., min_length=1, max_length=200)
-    price: Money
+    price: MoneyType
 
 
 class ModifierGroupResponse(BaseModel):

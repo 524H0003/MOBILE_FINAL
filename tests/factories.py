@@ -57,18 +57,12 @@ def _email(prefix: str) -> str:
 
 def address(
     *,
-    street: str = "123 Main Street",
-    ward: str = "Ward 1",
-    district: str = "District 1",
-    city: str = "Ho Chi Minh City",
+    address: str = "123 Main Street, Ward 1, District 1, Ho Chi Minh City",
     latitude: float | None = 10.0,
     longitude: float | None = 106.0,
 ) -> Address:
     return Address(
-        street=street,
-        ward=ward,
-        district=district,
-        city=city,
+        address=address,
         latitude=latitude,
         longitude=longitude,
     )
@@ -342,7 +336,7 @@ async def create_delivery(
         order_id=order_id,
         provider=provider,
         status=status,
-        pickup_address=address(street="Restaurant Street"),
+        pickup_address=address(address="Restaurant Street"),
         dropoff_address=order.delivery_address,
         dropoff_coordinates=order.delivery_coordinates,
         fee=order.delivery_fee,

@@ -11,7 +11,6 @@ from fastapi_controller import controller
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
-from app.api.mappers import map_page, map_restaurant, map_restaurant_summary
 from app.api.schemas.common import Page
 from app.api.schemas.restaurants import (
     RestaurantBusyUpdate,
@@ -57,8 +56,8 @@ class RestaurantController(BaseController):  # type: ignore[misc]
         """List active restaurants."""
         repo = RestaurantRepository(session)
         restaurants = await repo.list_active(limit=pagination.limit, offset=pagination.offset)
-        return map_page(
-            [map_restaurant_summary(r) for r in restaurants],
+        return Page.build(
+            [RestaurantSummaryResponse.model_validate(r) for r in restaurants],
             total=len(restaurants),
             page=pagination.page,
             size=pagination.limit,
@@ -74,7 +73,7 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             )
         repo = RestaurantRepository(session)
         restaurants = await repo.get_by_owner(current_user.id)
-        return [map_restaurant(r) for r in restaurants]
+        return [RestaurantResponse.model_validate(r) for r in restaurants]
 
     @typed_get("/{restaurant_id}")
     async def get_restaurant(self, restaurant_id: UUID, session: DbSession) -> RestaurantResponse:
@@ -83,7 +82,7 @@ class RestaurantController(BaseController):  # type: ignore[misc]
         restaurant = await repo.get(restaurant_id)
         if not restaurant:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
-        return map_restaurant(restaurant)
+        return RestaurantResponse.model_validate(restaurant)
 
     @typed_post("/")
     async def create_restaurant(
@@ -94,12 +93,14 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only owners can create restaurants")
 
         repo = RestaurantRepository(session)
+        addr_str = request.address or request.street or ", ".join(filter(None, [request.street, request.ward, request.district, request.city]))
         restaurant = DomainRestaurant(
             owner_id=current_user.id,
             name=request.name,
             description=request.description,
             address=Address(
-                street=request.street,
+                address=addr_str,
+                street=request.street or addr_str,
                 ward=request.ward,
                 district=request.district,
                 city=request.city,
@@ -121,7 +122,7 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             cover_image_url=request.cover_url,
         )
         saved = await repo.add(restaurant)
-        return map_restaurant(saved)
+        return RestaurantResponse.model_validate(saved)
 
     @typed_patch("/{restaurant_id}")
     async def update_restaurant(
@@ -163,7 +164,7 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             setattr(restaurant, target_name, transformed_value)
         restaurant.touch()
         saved = await repo.update(restaurant)
-        return map_restaurant(saved)
+        return RestaurantResponse.model_validate(saved)
 
     @typed_patch("/{restaurant_id}/busy")
     async def set_busy(
@@ -184,7 +185,7 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             utc_now() + timedelta(minutes=request.duration_minutes) if request.duration_minutes is not None else None
         )
         restaurant.touch()
-        return map_restaurant(await repo.update(restaurant))
+        return RestaurantResponse.model_validate(await repo.update(restaurant))
 
     @typed_delete("/{restaurant_id}")
     async def delete_restaurant(

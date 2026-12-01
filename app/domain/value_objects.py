@@ -101,19 +101,15 @@ class Money(ValueObject):
 
 
 class Address(ValueObject):
-    """Address value object."""
+    """Address value object - stores full address and coordinates only."""
 
-    street: str = Field(..., min_length=1, max_length=200)
-    ward: str = Field(..., min_length=1, max_length=100)
-    district: str = Field(..., min_length=1, max_length=100)
-    city: str = Field(..., min_length=1, max_length=100)
+    address: str = Field(default="", min_length=0, max_length=500)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
 
     def full_address(self) -> str:
-        """Return formatted full address."""
-        parts = [self.street, self.ward, self.district, self.city]
-        return ", ".join(parts)
+        """Return the full address."""
+        return self.address
 
 
 class PhoneNumber(ValueObject):

@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.domain.enums import UserRole
+from app.domain.types import PhoneNumberType
 
 
 class UserBase(BaseModel):
@@ -16,7 +17,7 @@ class UserBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: EmailStr
-    phone: str = Field(..., min_length=10, max_length=15)
+    phone: PhoneNumberType
     full_name: str = Field(..., min_length=1, max_length=255)
     role: UserRole
     is_active: bool = True
@@ -36,7 +37,7 @@ class UserUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: EmailStr | None = None
-    phone: str | None = Field(default=None, min_length=10, max_length=15)
+    phone: PhoneNumberType | None = None
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     role: UserRole | None = None
     is_active: bool | None = None
@@ -59,7 +60,7 @@ class UserProfileResponse(BaseModel):
 
     id: UUID
     email: EmailStr
-    phone: str
+    phone: PhoneNumberType
     full_name: str
     role: UserRole
     is_active: bool
