@@ -122,10 +122,12 @@ class NotificationService:
             )
 
     async def notify_order_status(self, order: Order, status: OrderStatus) -> None:
-        """Push order status changes to the customer."""
+        """Push order status changes to the customer and restaurant owner."""
         normalized = OrderStatus(status)
-        await self._adapter.send_order_status(user_id=order.customer_id, order_id=order.id, status=normalized)
         message = self._order_message(normalized)
+
+        # Notify customer
+        await self._adapter.send_order_status(user_id=order.customer_id, order_id=order.id, status=normalized)
         await self._publish(
             user_id=order.customer_id,
             order_id=order.id,
@@ -133,6 +135,18 @@ class NotificationService:
             status=normalized.value,
             message=message,
         )
+
+        # Notify restaurant owner
+        restaurant = await self._restaurant_repo.get(order.restaurant_id)
+        if restaurant is not None:
+            await self._adapter.send_order_status(user_id=restaurant.owner_id, order_id=order.id, status=normalized)
+            await self._publish(
+                user_id=restaurant.owner_id,
+                order_id=order.id,
+                event_type="ORDER_STATUS",
+                status=normalized.value,
+                message=message,
+            )
 
     async def notify_delivery_status(self, order: Order, delivery: Delivery, status: DeliveryStatus) -> None:
         """Push delivery status changes to customer and restaurant owner."""
