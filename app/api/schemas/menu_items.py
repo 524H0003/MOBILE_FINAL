@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.modifiers import ModifierGroupCreate, ModifierGroupResponse
 from app.domain.enums import MenuItemStatus
-from app.domain.types import MoneyType, PositiveMoneyType
+from app.domain.types import MoneyDecimal, MoneyType, PositiveMoneyType
 
 
 class MenuItemBase(BaseModel):
@@ -67,8 +67,8 @@ class MenuItemResponse(BaseModel):
     category_id: UUID
     name: str
     description: str | None = None
-    price: Decimal
-    discounted_price: Decimal | None = None
+    price: MoneyDecimal
+    discounted_price: MoneyDecimal | None = None
     image_url: str | None = None
     status: MenuItemStatus
     is_featured: bool = False
@@ -110,8 +110,8 @@ class MenuItemSummaryResponse(BaseModel):
 
     id: UUID
     name: str
-    price: Decimal
-    discounted_price: Decimal | None = None
+    price: MoneyDecimal
+    discounted_price: MoneyDecimal | None = None
     image_url: str | None = None
     status: MenuItemStatus
     preparation_time_minutes: int

@@ -39,6 +39,16 @@ PhoneNumberType = Annotated[
 ]
 
 
+def _coerce_phone_str(value: object) -> object:
+    """Accept a PhoneNumber value object where a plain string is expected."""
+    if isinstance(value, PhoneNumber):
+        return value.number
+    return value
+
+
+PhoneStr = Annotated[str, BeforeValidator(_coerce_phone_str)]
+
+
 def _validate_money(value: Decimal | float | int | str | Money) -> Money:
     """Parse and validate money from various input types."""
     if isinstance(value, Money):
@@ -61,6 +71,18 @@ MoneyType = Annotated[
     PlainSerializer(_serialize_money, return_type=Decimal, when_used="always"),
     WithJsonSchema({"type": "number", "format": "decimal"}),
 ]
+
+
+def _coerce_money_decimal(value: object) -> object:
+    """Accept a Money value object (or its dump) where a plain Decimal is expected."""
+    if isinstance(value, Money):
+        return value.amount
+    if isinstance(value, dict) and "amount" in value:
+        return value["amount"]
+    return value
+
+
+MoneyDecimal = Annotated[Decimal, BeforeValidator(_coerce_money_decimal)]
 
 
 def _validate_positive_money(value: Decimal | float | int | str | Money) -> Money:

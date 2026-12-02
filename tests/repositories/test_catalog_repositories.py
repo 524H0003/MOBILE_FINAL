@@ -31,7 +31,7 @@ async def test_restaurant_repository_crud_and_filters(session: AsyncSession) -> 
 
     fetched = await repo.get(restaurant.id)
     assert fetched is not None and fetched.name == "Active Place"
-    assert fetched.address.street == restaurant.address.street
+    assert fetched.address.address == restaurant.address.address
     assert fetched.min_order_amount.amount == restaurant.min_order_amount.amount
 
     by_owner = await repo.get_by_owner(owner.id)

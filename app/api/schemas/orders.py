@@ -11,7 +11,24 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.modifiers import ModifierResponse
 from app.domain.enums import DeliveryProvider, OrderStatus, PaymentStatus
-from app.domain.types import AddressType, MoneyType
+from app.domain.types import AddressType, MoneyDecimal, MoneyType
+
+def _address_dict(value: object) -> object:
+    """Convert an Address value object into a plain dict."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return value
+    if hasattr(value, "model_dump"):
+        return value.model_dump()
+    if hasattr(value, "address"):
+        return {
+            "address": getattr(value, "address", ""),
+            "latitude": getattr(value, "latitude", None),
+            "longitude": getattr(value, "longitude", None),
+        }
+    return value
+
 
 
 class OrderItemCreate(BaseModel):
@@ -33,9 +50,9 @@ class OrderItemResponse(BaseModel):
     id: UUID
     menu_item_id: UUID
     menu_item_name: str
-    unit_price: Decimal
+    unit_price: MoneyDecimal
     quantity: int
-    subtotal: Decimal
+    subtotal: MoneyDecimal
     special_instructions: str | None = None
     modifiers: list[ModifierResponse] = Field(default_factory=list)
     allergens: list[str] = Field(default_factory=list)
@@ -45,12 +62,22 @@ class OrderItemResponse(BaseModel):
     def _from_entity(cls, data: Any) -> Any:
         """Map domain entity field names onto the API schema."""
         if isinstance(data, dict):
-            return data
+            return {
+                "id": data.get("id"),
+                "menu_item_id": data.get("menu_item_id"),
+                "menu_item_name": data.get("menu_item_name"),
+                "unit_price": data.get("unit_price", data.get("menu_item_price")),
+                "quantity": data.get("quantity"),
+                "subtotal": data.get("subtotal"),
+                "special_instructions": data.get("special_instructions", data.get("note")),
+                "modifiers": data.get("modifiers", []),
+                "allergens": data.get("allergens", []),
+            }
         return {
             "id": data.id,
             "menu_item_id": data.menu_item_id,
             "menu_item_name": data.menu_item_name,
-            "unit_price": data.menu_item_price,
+            "unit_price": getattr(data.menu_item_price, "amount", data.menu_item_price),
             "quantity": data.quantity,
             "subtotal": data.subtotal,
             "special_instructions": data.note,
@@ -94,10 +121,10 @@ class OrderResponse(BaseModel):
     status: OrderStatus
     payment_status: PaymentStatus = PaymentStatus.PENDING
     items: list[OrderItemResponse]
-    subtotal: Decimal
-    discount_amount: Decimal
-    delivery_fee: Decimal
-    total_amount: Decimal
+    subtotal: MoneyDecimal
+    discount_amount: MoneyDecimal
+    delivery_fee: MoneyDecimal
+    total_amount: MoneyDecimal
     delivery_address: dict[str, Any]
     delivery_provider: DeliveryProvider = DeliveryProvider.AHAMOVE
     promotion_code: str | None = None
@@ -111,7 +138,26 @@ class OrderResponse(BaseModel):
     def _from_entity(cls, data: Any) -> Any:
         """Map domain entity field names onto the API schema."""
         if isinstance(data, dict):
-            return data
+            return {
+                "id": data.get("id"),
+                "customer_id": data.get("customer_id"),
+                "restaurant_id": data.get("restaurant_id"),
+                "restaurant_name": data.get("restaurant_name", ""),
+                "status": data.get("status"),
+                "payment_status": data.get("payment_status", PaymentStatus.PENDING),
+                "items": data.get("items", []),
+                "subtotal": data.get("subtotal"),
+                "discount_amount": data.get("discount_amount"),
+                "delivery_fee": data.get("delivery_fee"),
+                "total_amount": data.get("total_amount"),
+                "delivery_address": data.get("delivery_address"),
+                "delivery_provider": data.get("delivery_provider"),
+                "promotion_code": data.get("promotion_code"),
+                "notes": data.get("notes", data.get("customer_note")),
+                "scheduled_for": data.get("scheduled_for"),
+                "created_at": data.get("created_at"),
+                "updated_at": data.get("updated_at"),
+            }
         return {
             "id": data.id,
             "customer_id": data.customer_id,
@@ -124,7 +170,7 @@ class OrderResponse(BaseModel):
             "discount_amount": data.discount_amount,
             "delivery_fee": data.delivery_fee,
             "total_amount": data.total_amount,
-            "delivery_address": data.delivery_address,
+            "delivery_address": _address_dict(data.delivery_address),
             "delivery_provider": data.delivery_provider,
             "promotion_code": data.promotion_code,
             "notes": data.customer_note,
@@ -143,7 +189,7 @@ class OrderSummaryResponse(BaseModel):
     restaurant_name: str = ""
     status: OrderStatus
     payment_status: PaymentStatus = PaymentStatus.PENDING
-    total_amount: Decimal
+    total_amount: MoneyDecimal
     created_at: datetime
 
     @model_validator(mode="before")

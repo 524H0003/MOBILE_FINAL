@@ -10,7 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.domain.enums import DeliveryProvider, DeliveryStatus
-from app.domain.types import AddressType, MoneyType, PhoneNumberType
+from app.domain.types import AddressType, MoneyDecimal, MoneyType, PhoneNumberType, PhoneStr
 
 
 class DeliveryQuoteRequest(BaseModel):
@@ -30,7 +30,7 @@ class DeliveryQuoteResponse(BaseModel):
 
     provider: DeliveryProvider
     fee: MoneyType
-    distance_km: Decimal
+    distance_km: MoneyDecimal
     estimated_duration_minutes: int
 
 
@@ -45,16 +45,16 @@ class DeliveryResponse(BaseModel):
     provider: DeliveryProvider | None = None
     provider_order_id: str | None = None
     driver_name: str | None = None
-    driver_phone: str | None = None
+    driver_phone: PhoneStr | None = None
     driver_vehicle: str | None = None
     driver_license_plate: str | None = None
     driver_current_location: dict[str, Any] | None = None
-    distance_km: Decimal | None = None
+    distance_km: MoneyDecimal | None = None
     estimated_duration_minutes: int | None = None
     tracking_url: str | None = None
     pickup_address: dict[str, Any]
     dropoff_address: dict[str, Any]
-    fee: Decimal
+    fee: MoneyDecimal
     estimated_pickup_at: datetime | None = None
     estimated_dropoff_at: datetime | None = None
     picked_up_at: datetime | None = None

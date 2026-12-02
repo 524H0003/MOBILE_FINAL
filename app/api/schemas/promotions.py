@@ -10,7 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.enums import DiscountType, PromotionStatus
-from app.domain.types import MoneyType
+from app.domain.types import MoneyDecimal, MoneyType
 from app.domain.value_objects import Money
 
 
@@ -28,7 +28,7 @@ class PromotionBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
     discount_type: DiscountType
-    discount_value: Decimal = Field(..., ge=Decimal("0"))
+    discount_value: MoneyDecimal = Field(..., ge=Decimal("0"))
     minimum_order_amount: MoneyType = Field(default_factory=_zero_money)
     maximum_discount_amount: MoneyType | None = None
     start_date: date
@@ -55,7 +55,7 @@ class PromotionUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     discount_type: DiscountType | None = None
-    discount_value: Decimal | None = Field(default=None, ge=Decimal("0"))
+    discount_value: MoneyDecimal | None = Field(default=None, ge=Decimal("0"))
     minimum_order_amount: MoneyType | None = None
     maximum_discount_amount: MoneyType | None = None
     start_date: date | None = None
@@ -78,9 +78,9 @@ class PromotionResponse(BaseModel):
     title: str
     description: str | None = None
     discount_type: DiscountType
-    discount_value: Decimal
-    minimum_order_amount: Decimal = Decimal("0")
-    maximum_discount_amount: Decimal | None = None
+    discount_value: MoneyDecimal
+    minimum_order_amount: MoneyDecimal = Decimal("0")
+    maximum_discount_amount: MoneyDecimal | None = None
     start_date: date
     end_date: date
     usage_limit: int | None = None

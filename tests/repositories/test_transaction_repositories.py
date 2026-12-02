@@ -108,8 +108,8 @@ async def test_delivery_repository_flattened_fields_and_filters(session: AsyncSe
     assert fetched.provider == DeliveryProvider.LALAMOVE
     assert fetched.driver_phone is not None
     assert fetched.driver_phone.number == "+84901234567"
-    assert fetched.pickup_address.street == "Restaurant Street"
-    assert fetched.dropoff_address.street == order.delivery_address.street
+    assert fetched.pickup_address.address == "Restaurant Street"
+    assert fetched.dropoff_address.address == order.delivery_address.address
     assert fetched.tracking_url == "https://tracking.example.com/1"
 
     by_order = await repo.get_by_order(order.id)

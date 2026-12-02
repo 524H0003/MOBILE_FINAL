@@ -10,7 +10,24 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.enums import RestaurantStatus
-from app.domain.types import AddressType, MoneyType, PhoneNumberType
+from app.domain.types import AddressType, MoneyDecimal, MoneyType, PhoneNumberType, PhoneStr
+
+def _address_dict(value: object) -> object:
+    """Convert an Address value object into a plain dict."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return value
+    if hasattr(value, "model_dump"):
+        return value.model_dump()
+    if hasattr(value, "address"):
+        return {
+            "address": getattr(value, "address", ""),
+            "latitude": getattr(value, "latitude", None),
+            "longitude": getattr(value, "longitude", None),
+        }
+    return value
+
 
 
 class RestaurantBase(BaseModel):
@@ -26,7 +43,7 @@ class RestaurantBase(BaseModel):
     cuisine_type: str | None = Field(default=None, max_length=100)
     opening_time: time
     closing_time: time
-    delivery_radius_km: Decimal = Field(..., ge=Decimal("0.1"), le=Decimal("100.0"))
+    delivery_radius_km: MoneyDecimal = Field(..., ge=Decimal("0.1"), le=Decimal("100.0"))
     minimum_order_amount: MoneyType
     delivery_fee: MoneyType
     status: RestaurantStatus = RestaurantStatus.PENDING
@@ -56,7 +73,7 @@ class RestaurantUpdate(BaseModel):
     cuisine_type: str | None = Field(default=None, max_length=100)
     opening_time: time | None = None
     closing_time: time | None = None
-    delivery_radius_km: Decimal | None = Field(default=None, ge=Decimal("0.1"), le=Decimal("100.0"))
+    delivery_radius_km: MoneyDecimal | None = Field(default=None, ge=Decimal("0.1"), le=Decimal("100.0"))
     minimum_order_amount: MoneyType | None = None
     delivery_fee: MoneyType | None = None
     status: RestaurantStatus | None = None
@@ -85,21 +102,21 @@ class RestaurantResponse(BaseModel):
     name: str
     description: str | None = None
     address: dict[str, Any]
-    phone: str
+    phone: PhoneStr
     email: str | None = None
     cuisine_type: str | None = None
     opening_time: time
     closing_time: time
-    delivery_radius_km: Decimal
-    minimum_order_amount: Decimal
-    delivery_fee: Decimal
+    delivery_radius_km: MoneyDecimal
+    minimum_order_amount: MoneyDecimal
+    delivery_fee: MoneyDecimal
     status: RestaurantStatus
     busy_until: datetime | None = None
     weekly_schedule: dict[str, dict[str, object]] = Field(default_factory=dict)
     custom_schedules: list[dict[str, object]] = Field(default_factory=list)
     avatar_url: str | None = None
     cover_url: str | None = None
-    rating: Decimal = Field(default=Decimal("0.0"), ge=0, le=5)
+    rating: MoneyDecimal = Field(default=Decimal("0.0"), ge=0, le=5)
     total_reviews: int = Field(default=0, ge=0)
     created_at: datetime
     updated_at: datetime
@@ -115,7 +132,7 @@ class RestaurantResponse(BaseModel):
             "owner_id": data.owner_id,
             "name": data.name,
             "description": data.description,
-            "address": data.address,
+            "address": _address_dict(data.address),
             "phone": data.phone,
             "email": data.email,
             "cuisine_type": getattr(data, "cuisine_type", None),
@@ -146,9 +163,9 @@ class RestaurantSummaryResponse(BaseModel):
     name: str
     cuisine_type: str | None = None
     status: RestaurantStatus
-    minimum_order_amount: Decimal
-    delivery_fee: Decimal
-    rating: Decimal = Field(default=Decimal("0.0"), ge=0, le=5)
+    minimum_order_amount: MoneyDecimal
+    delivery_fee: MoneyDecimal
+    rating: MoneyDecimal = Field(default=Decimal("0.0"), ge=0, le=5)
     total_reviews: int = Field(default=0, ge=0)
     avatar_url: str | None = None
     cover_url: str | None = None

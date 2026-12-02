@@ -10,7 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.domain.enums import PaymentMethod, PaymentStatus
-from app.domain.types import MoneyType
+from app.domain.types import MoneyDecimal, MoneyType
 
 
 class PaymentCreate(BaseModel):
@@ -38,7 +38,7 @@ class PaymentResponse(BaseModel):
     id: UUID
     order_id: UUID
     method: PaymentMethod
-    amount: Decimal
+    amount: MoneyDecimal
     status: PaymentStatus
     transaction_id: str | None = None
     paid_at: datetime | None = None
@@ -73,7 +73,7 @@ class PaymentIntentResponse(BaseModel):
 
     payment_id: UUID
     order_id: UUID
-    amount: Decimal
+    amount: MoneyDecimal
     method: PaymentMethod
     client_secret: str | None = None
     redirect_url: str | None = None
