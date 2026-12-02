@@ -361,7 +361,7 @@ class AhamoveDeliveryAdapter:
             provider=self.provider,
             fee=Decimal(str(total_fee)).quantize(Decimal("1")),
             distance_km=Decimal(str(distance)).quantize(Decimal("0.1")),
-            estimated_duration_minutes=max(1, int(round(float(duration_seconds) / 60))),
+            estimated_duration_minutes=max(1, round(float(duration_seconds) / 60)),
         )
 
     async def create_booking(

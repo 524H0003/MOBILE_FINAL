@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.domain.enums import PaymentMethod, PaymentStatus
-from app.domain.types import MoneyDecimal, MoneyType
+from app.domain.types import MoneyDecimal
 
 
 class PaymentCreate(BaseModel):

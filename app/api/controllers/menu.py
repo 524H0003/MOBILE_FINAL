@@ -31,6 +31,15 @@ from app.repositories.restaurant import RestaurantRepository
 F = TypeVar("F", bound=Callable[..., Any])
 
 
+def _as_money(value: Any) -> Any:
+    """Coerce a raw amount (Decimal/int/str/dict) into a Money value object."""
+    if isinstance(value, Money):
+        return value
+    if isinstance(value, dict):
+        return Money(**value)
+    return Money(amount=value)
+
+
 def typed_get(path: str) -> Callable[[F], F]:
     """Typed wrapper for controller.get."""
     return cast(Callable[[F], F], controller.get(path))
@@ -203,10 +212,10 @@ class MenuController(BaseController):  # type: ignore[misc]
         await _ensure_restaurant_owner(session, item.restaurant_id, current_user)
         data = request.model_dump(exclude_unset=True)
         if "price" in data and data["price"] is not None:
-            item.price = data["price"]
+            item.price = _as_money(data["price"])
             del data["price"]
         if "discounted_price" in data:
-            item.original_price = data["discounted_price"]
+            item.original_price = _as_money(data["discounted_price"])
             del data["discounted_price"]
         if "modifier_groups" in data:
             # Handle modifier groups update
@@ -231,7 +240,7 @@ class MenuController(BaseController):  # type: ignore[misc]
                                 updated_at=now,
                                 group_id=group_id,
                                 name=mod["name"],
-                                price=mod["price"],
+                                price=_as_money(mod["price"]),
                             )
                             for mod in group["modifiers"]
                         ],

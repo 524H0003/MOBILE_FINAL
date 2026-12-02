@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -11,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.modifiers import ModifierResponse
 from app.domain.enums import DeliveryProvider, OrderStatus, PaymentStatus
-from app.domain.types import AddressType, MoneyDecimal, MoneyType
+from app.domain.types import AddressType, MoneyDecimal
+
 
 def _address_dict(value: object) -> object:
     """Convert an Address value object into a plain dict."""
@@ -150,7 +150,7 @@ class OrderResponse(BaseModel):
                 "discount_amount": data.get("discount_amount"),
                 "delivery_fee": data.get("delivery_fee"),
                 "total_amount": data.get("total_amount"),
-                "delivery_address": data.get("delivery_address"),
+                "delivery_address": _address_dict(data.get("delivery_address")),
                 "delivery_provider": data.get("delivery_provider"),
                 "promotion_code": data.get("promotion_code"),
                 "notes": data.get("notes", data.get("customer_note")),

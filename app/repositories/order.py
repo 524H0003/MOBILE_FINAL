@@ -12,7 +12,6 @@ from app.domain.entities import Order as DomainOrder
 from app.domain.entities import OrderItem as DomainOrderItem
 from app.domain.enums import OrderStatus
 from app.domain.modifiers import Modifier as DomainModifier
-from app.domain.value_objects import Money
 from app.orm.models import Order as OrderModel
 from app.orm.models import OrderItem as OrderItemModel
 from app.orm.models import OrderItemModifier

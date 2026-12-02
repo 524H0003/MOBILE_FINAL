@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.domain.enums import RestaurantStatus
 from app.domain.types import AddressType, MoneyDecimal, MoneyType, PhoneNumberType, PhoneStr
 
+
 def _address_dict(value: object) -> object:
     """Convert an Address value object into a plain dict."""
     if value is None:
