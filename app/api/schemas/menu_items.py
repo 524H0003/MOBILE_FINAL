@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.modifiers import ModifierGroupCreate, ModifierGroupResponse
 from app.domain.enums import MenuItemStatus
@@ -58,7 +59,7 @@ class MenuItemUpdate(BaseModel):
 class MenuItemResponse(MenuItemBase):
     """Menu item response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     restaurant_id: UUID
@@ -67,11 +68,35 @@ class MenuItemResponse(MenuItemBase):
     created_at: datetime
     updated_at: datetime
 
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "restaurant_id": data.restaurant_id,
+            "category_id": data.category_id,
+            "name": data.name,
+            "description": data.description,
+            "price": data.price,
+            "discounted_price": data.original_price,
+            "image_url": data.image_url,
+            "status": data.status,
+            "is_featured": getattr(data, "is_featured", False),
+            "preparation_time_minutes": data.preparation_time_minutes,
+            "allergens": data.allergens,
+            "modifier_groups": data.modifier_groups,
+            "created_at": data.created_at,
+            "updated_at": data.updated_at,
+        }
+
 
 class MenuItemSummaryResponse(BaseModel):
     """Menu item summary response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     name: str
@@ -80,3 +105,19 @@ class MenuItemSummaryResponse(BaseModel):
     image_url: str | None = None
     status: MenuItemStatus
     preparation_time_minutes: int
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "name": data.name,
+            "price": data.price,
+            "discounted_price": data.original_price,
+            "image_url": data.image_url,
+            "status": data.status,
+            "preparation_time_minutes": data.preparation_time_minutes,
+        }

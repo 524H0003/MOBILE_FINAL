@@ -60,10 +60,7 @@ def _order_payload(
             }
         ],
         "delivery_address": {
-            "street": "456 Customer St",
-            "ward": "Ward 2",
-            "district": "District 1",
-            "city": "Ho Chi Minh City",
+            "address": "456 Customer St, Ward 2, District 1, Ho Chi Minh City",
             "latitude": "10.0",
             "longitude": "106.0",
         },

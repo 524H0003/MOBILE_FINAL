@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.domain.enums import PaymentMethod, PaymentStatus
 from app.domain.types import MoneyType
@@ -31,7 +32,7 @@ class PaymentMethodSelection(BaseModel):
 class PaymentResponse(BaseModel):
     """Payment response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     order_id: UUID
@@ -43,6 +44,25 @@ class PaymentResponse(BaseModel):
     provider_response: dict[str, object] | None = None
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "order_id": data.order_id,
+            "method": data.provider,
+            "amount": data.amount,
+            "status": data.status,
+            "transaction_id": data.provider_transaction_id,
+            "paid_at": data.paid_at,
+            "provider_response": data.provider_response,
+            "created_at": data.created_at,
+            "updated_at": data.updated_at,
+        }
 
 
 class PaymentIntentResponse(BaseModel):

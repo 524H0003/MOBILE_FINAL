@@ -36,6 +36,46 @@ async def _order_response_context(session: DbSession, order: Any) -> tuple[str, 
     )
 
 
+def _order_response(order: Any, restaurant_name: str, payment_status: PaymentStatus) -> OrderResponse:
+    """Build an order response from the entity plus joined context."""
+    return OrderResponse.model_validate(
+        {
+            "id": order.id,
+            "customer_id": order.customer_id,
+            "restaurant_id": order.restaurant_id,
+            "restaurant_name": restaurant_name,
+            "status": order.status,
+            "payment_status": payment_status,
+            "items": order.items,
+            "subtotal": order.subtotal,
+            "discount_amount": order.discount_amount,
+            "delivery_fee": order.delivery_fee,
+            "total_amount": order.total_amount,
+            "delivery_address": order.delivery_address,
+            "delivery_provider": order.delivery_provider,
+            "promotion_code": order.promotion_code,
+            "notes": order.customer_note,
+            "scheduled_for": getattr(order, "scheduled_for", None),
+            "created_at": order.created_at,
+            "updated_at": order.updated_at,
+        }
+    )
+
+
+def _order_summary(order: Any, restaurant_name: str, payment_status: PaymentStatus) -> OrderSummaryResponse:
+    """Build an order summary response from the entity plus joined context."""
+    return OrderSummaryResponse.model_validate(
+        {
+            "id": order.id,
+            "restaurant_name": restaurant_name,
+            "status": order.status,
+            "payment_status": payment_status,
+            "total_amount": order.total_amount,
+            "created_at": order.created_at,
+        }
+    )
+
+
 def typed_get(path: str) -> Callable[[F], F]:
     """Typed wrapper for controller.get."""
     return cast(Callable[[F], F], controller.get(path))
@@ -81,9 +121,7 @@ class OrderController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return OrderResponse.model_validate(
-            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
-        )
+        return _order_response(order, restaurant_name, payment_status)
 
     @typed_get("/{order_id}")
     async def get_order(self, order_id: UUID, session: DbSession, current_user: CurrentUser) -> OrderResponse:
@@ -102,9 +140,7 @@ class OrderController(BaseController):  # type: ignore[misc]
             if not owns_restaurant:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return OrderResponse.model_validate(
-            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
-        )
+        return _order_response(order, restaurant_name, payment_status)
 
     @typed_get("/")
     async def list_orders(
@@ -129,11 +165,7 @@ class OrderController(BaseController):  # type: ignore[misc]
         mapped: list[OrderSummaryResponse] = []
         for order in orders:
             restaurant_name, payment_status = await _order_response_context(session, order)
-            mapped.append(
-                OrderSummaryResponse.model_validate(
-                    {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
-                )
-            )
+            mapped.append(_order_summary(order, restaurant_name, payment_status))
         return Page.build(mapped, total=len(orders), page=pagination.page, size=pagination.limit)
 
     @typed_patch("/{order_id}/status")
@@ -153,9 +185,7 @@ class OrderController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return OrderResponse.model_validate(
-            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
-        )
+        return _order_response(order, restaurant_name, payment_status)
 
     @typed_post("/{order_id}/reorder")
     async def reorder(self, order_id: UUID, session: DbSession, current_user: CurrentUser) -> OrderResponse:
@@ -166,6 +196,4 @@ class OrderController(BaseController):  # type: ignore[misc]
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         restaurant_name, payment_status = await _order_response_context(session, order)
-        return OrderResponse.model_validate(
-            {**order.model_dump(), "restaurant_name": restaurant_name, "payment_status": payment_status}
-        )
+        return _order_response(order, restaurant_name, payment_status)

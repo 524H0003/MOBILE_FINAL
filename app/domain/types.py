@@ -79,13 +79,15 @@ PositiveMoneyType = Annotated[
 ]
 
 
-def _validate_address(value: dict | Address) -> Address:
-    """Parse and validate address from dict or Address."""
+def _validate_address(value: dict | Address | str) -> Address:
+    """Parse and validate address from dict, string, or Address."""
     if isinstance(value, Address):
         return value
+    if isinstance(value, str):
+        return Address(address=value)
     if isinstance(value, dict):
         return Address(
-            address=value.get("address", ""),
+            address=str(value.get("address") or ""),
             latitude=value.get("latitude"),
             longitude=value.get("longitude"),
         )

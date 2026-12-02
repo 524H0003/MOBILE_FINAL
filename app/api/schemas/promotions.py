@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.enums import DiscountType, PromotionStatus
 from app.domain.types import MoneyType
@@ -69,9 +70,36 @@ class PromotionUpdate(BaseModel):
 class PromotionResponse(PromotionBase):
     """Promotion response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     restaurant_id: UUID
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "restaurant_id": data.restaurant_id,
+            "code": data.name,
+            "title": data.name,
+            "description": data.description,
+            "discount_type": data.type,
+            "discount_value": data.value,
+            "minimum_order_amount": data.min_order_amount,
+            "maximum_discount_amount": data.max_discount_amount,
+            "start_date": data.start_at.date(),
+            "end_date": data.end_at.date(),
+            "usage_limit": data.usage_limit,
+            "user_usage_limit": data.user_usage_limit,
+            "status": data.status if data.is_active else PromotionStatus.INACTIVE,
+            "applicable_item_ids": data.applicable_menu_item_ids,
+            "applicable_category_ids": data.applicable_category_ids,
+            "created_at": data.created_at,
+            "updated_at": data.updated_at,
+        }

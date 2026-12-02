@@ -22,8 +22,6 @@ from app.api.schemas.restaurants import (
 from app.core.time import utc_now
 from app.domain.entities import Restaurant as DomainRestaurant
 from app.domain.enums import UserRole
-from app.domain.value_objects import Address, Money
-from app.repositories.mappers import phone
 from app.repositories.restaurant import RestaurantRepository
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -97,22 +95,17 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             )
 
         repo = RestaurantRepository(session)
-        # Backend Address value object chỉ có address + latitude + longitude
         restaurant = DomainRestaurant(
             owner_id=current_user.id,
             name=request.name,
             description=request.description,
-            address=Address(
-                address=request.address.address,
-                latitude=request.address.latitude,
-                longitude=request.address.longitude,
-            ),
-            phone=phone(request.phone),
+            address=request.address,
+            phone=request.phone,
             email=request.email or f"restaurant-{current_user.id}@example.com",
             opening_time=request.opening_time.strftime("%H:%M"),
             closing_time=request.closing_time.strftime("%H:%M"),
-            min_order_amount=Money(amount=request.minimum_order_amount),
-            delivery_fee=Money(amount=request.delivery_fee),
+            min_order_amount=request.minimum_order_amount,
+            delivery_fee=request.delivery_fee,
             delivery_radius_km=request.delivery_radius_km,
             status=request.status,
             busy_until=request.busy_until,
@@ -146,7 +139,6 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             "avatar_url": "logo_url",
             "cover_url": "cover_image_url",
         }
-        money_fields = {"min_order_amount", "delivery_fee"}
         time_fields = {"opening_time", "closing_time"}
 
         for field_name, value in update_data.items():
@@ -154,11 +146,8 @@ class RestaurantController(BaseController):  # type: ignore[misc]
             if not hasattr(restaurant, target_name):
                 continue
             transformed_value = value
-            if transformed_value is not None:
-                if target_name in time_fields:
-                    transformed_value = transformed_value.strftime("%H:%M")
-                elif target_name in money_fields:
-                    transformed_value = Money(amount=transformed_value)
+            if transformed_value is not None and target_name in time_fields:
+                transformed_value = transformed_value.strftime("%H:%M")
             setattr(restaurant, target_name, transformed_value)
         restaurant.touch()
         saved = await repo.update(restaurant)

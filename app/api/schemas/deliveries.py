@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.domain.enums import DeliveryProvider, DeliveryStatus
 from app.domain.types import AddressType, MoneyType, PhoneNumberType
@@ -36,7 +37,7 @@ class DeliveryQuoteResponse(BaseModel):
 class DeliveryResponse(BaseModel):
     """Delivery response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     order_id: UUID
@@ -60,6 +61,37 @@ class DeliveryResponse(BaseModel):
     delivered_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "order_id": data.order_id,
+            "status": data.status,
+            "provider": data.provider,
+            "provider_order_id": data.provider_order_id,
+            "driver_name": data.driver_name,
+            "driver_phone": data.driver_phone,
+            "driver_vehicle": data.driver_vehicle,
+            "driver_license_plate": data.driver_license_plate,
+            "driver_current_location": getattr(data, "driver_current_location", None),
+            "distance_km": data.distance_km,
+            "estimated_duration_minutes": data.estimated_duration_minutes,
+            "tracking_url": data.tracking_url,
+            "pickup_address": data.pickup_address,
+            "dropoff_address": data.dropoff_address,
+            "fee": data.fee,
+            "estimated_pickup_at": getattr(data, "estimated_pickup_at", None),
+            "estimated_dropoff_at": getattr(data, "estimated_dropoff_at", None),
+            "picked_up_at": data.picked_up_at,
+            "delivered_at": data.delivered_at,
+            "created_at": data.created_at,
+            "updated_at": data.updated_at,
+        }
 
 
 class DeliveryDispatchRequest(BaseModel):

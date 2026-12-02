@@ -64,7 +64,7 @@ class OrderService:
         order_items, subtotal = await self._build_order_items(items)
         self._validate_minimum_order(subtotal, restaurant)
 
-        delivery_fee, _ = await self._calculate_delivery_fee(restaurant, delivery_address, delivery_provider)
+        delivery_fee = await self._calculate_delivery_fee(restaurant, delivery_address, delivery_provider)
 
         discount_amount, promotion_id = await self._apply_promotion(
             promotion_code, restaurant_id, customer_id, subtotal

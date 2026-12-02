@@ -351,6 +351,7 @@ class Review(DomainEntity):
     comment: str | None = None
     images: list[str] = Field(default_factory=list)
     is_verified: bool = True
+    customer_name: str = ""
 
 
 OrderItem.model_rebuild()

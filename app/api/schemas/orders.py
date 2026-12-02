@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.modifiers import ModifierResponse
 from app.domain.enums import DeliveryProvider, OrderStatus, PaymentStatus
@@ -26,7 +27,7 @@ class OrderItemCreate(BaseModel):
 class OrderItemResponse(BaseModel):
     """Order item response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     menu_item_id: UUID
@@ -37,6 +38,24 @@ class OrderItemResponse(BaseModel):
     special_instructions: str | None = None
     modifiers: list[ModifierResponse] = Field(default_factory=list)
     allergens: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "menu_item_id": data.menu_item_id,
+            "menu_item_name": data.menu_item_name,
+            "unit_price": data.menu_item_price,
+            "quantity": data.quantity,
+            "subtotal": data.subtotal,
+            "special_instructions": data.note,
+            "modifiers": data.modifiers,
+            "allergens": data.allergens,
+        }
 
 
 class OrderCreate(BaseModel):
@@ -65,14 +84,14 @@ class OrderStatusUpdate(BaseModel):
 class OrderResponse(BaseModel):
     """Order response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     customer_id: UUID
     restaurant_id: UUID
-    restaurant_name: str
+    restaurant_name: str = ""
     status: OrderStatus
-    payment_status: PaymentStatus
+    payment_status: PaymentStatus = PaymentStatus.PENDING
     items: list[OrderItemResponse]
     subtotal: MoneyType
     discount_amount: MoneyType
@@ -86,15 +105,57 @@ class OrderResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "customer_id": data.customer_id,
+            "restaurant_id": data.restaurant_id,
+            "restaurant_name": getattr(data, "restaurant_name", ""),
+            "status": data.status,
+            "payment_status": getattr(data, "payment_status", PaymentStatus.PENDING),
+            "items": data.items,
+            "subtotal": data.subtotal,
+            "discount_amount": data.discount_amount,
+            "delivery_fee": data.delivery_fee,
+            "total_amount": data.total_amount,
+            "delivery_address": data.delivery_address,
+            "delivery_provider": data.delivery_provider,
+            "promotion_code": data.promotion_code,
+            "notes": data.customer_note,
+            "scheduled_for": getattr(data, "scheduled_for", None),
+            "created_at": data.created_at,
+            "updated_at": data.updated_at,
+        }
+
 
 class OrderSummaryResponse(BaseModel):
     """Order summary response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
-    restaurant_name: str
+    restaurant_name: str = ""
     status: OrderStatus
-    payment_status: PaymentStatus
+    payment_status: PaymentStatus = PaymentStatus.PENDING
     total_amount: MoneyType
     created_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "restaurant_name": getattr(data, "restaurant_name", ""),
+            "status": data.status,
+            "payment_status": getattr(data, "payment_status", PaymentStatus.PENDING),
+            "total_amount": data.total_amount,
+            "created_at": data.created_at,
+        }

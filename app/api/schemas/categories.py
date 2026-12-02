@@ -37,7 +37,7 @@ class CategoryUpdate(BaseModel):
 class CategoryResponse(CategoryBase):
     """Category response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     restaurant_id: UUID

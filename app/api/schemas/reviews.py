@@ -37,12 +37,12 @@ class ReviewUpdate(BaseModel):
 class ReviewResponse(ReviewBase):
     """Review response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     order_id: UUID
     restaurant_id: UUID
     customer_id: UUID
-    customer_name: str
+    customer_name: str = ""
     created_at: datetime
     updated_at: datetime

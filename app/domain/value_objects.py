@@ -118,8 +118,10 @@ class PhoneNumber(ValueObject):
     number: str = Field(..., pattern=r"^(?:\+84|0)(?:3|5|7|8|9)\d{8}$")
 
     @classmethod
-    def normalize(cls, phone: str) -> str:
+    def normalize(cls, phone: str | PhoneNumber) -> str:
         """Normalize phone number to +84 format."""
+        if isinstance(phone, PhoneNumber):
+            phone = phone.number
         phone = phone.strip().replace(" ", "").replace("-", "")
         if phone.startswith("0"):
             return "+84" + phone[1:]

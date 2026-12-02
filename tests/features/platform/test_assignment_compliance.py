@@ -35,10 +35,7 @@ from tests.helpers import patch_order_repository_add
 
 def _delivery_address(latitude: float = 10.0, longitude: float = 106.0) -> dict[str, object]:
     return {
-        "street": "123 Main Street",
-        "ward": "Ward 1",
-        "district": "District 1",
-        "city": "Ho Chi Minh City",
+        "address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City",
         "latitude": latitude,
         "longitude": longitude,
     }
@@ -49,10 +46,7 @@ def _order_payload(restaurant_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, ob
         "restaurant_id": str(restaurant_id),
         "items": [{"menu_item_id": str(item_id), "quantity": 1, "special_instructions": None}],
         "delivery_address": {
-            "street": "123 Main Street",
-            "ward": "Ward 1",
-            "district": "District 1",
-            "city": "Ho Chi Minh City",
+            "address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City",
             "latitude": "10.0",
             "longitude": "106.0",
         },
@@ -64,18 +58,12 @@ async def test_delivery_quote_endpoint_returns_distance_based_fee(client_factory
     """A quote is available before payment and reflects distance/provider."""
     payload = {
         "pickup": {
-            "street": "Restaurant Street",
-            "ward": "Ward 1",
-            "district": "District 1",
-            "city": "Ho Chi Minh City",
+            "address": "Restaurant Street, Ward 1, District 1, Ho Chi Minh City",
             "latitude": "10.0",
             "longitude": "106.0",
         },
         "dropoff": {
-            "street": "Customer Street",
-            "ward": "Ward 2",
-            "district": "District 1",
-            "city": "Ho Chi Minh City",
+            "address": "Customer Street, Ward 2, District 1, Ho Chi Minh City",
             "latitude": "10.0",
             "longitude": "106.1",
         },

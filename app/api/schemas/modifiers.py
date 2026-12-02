@@ -35,7 +35,7 @@ class ModifierGroupCreate(BaseModel):
 class ModifierResponse(BaseModel):
     """Modifier response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     name: str = Field(..., min_length=1, max_length=200)
@@ -45,7 +45,7 @@ class ModifierResponse(BaseModel):
 class ModifierGroupResponse(BaseModel):
     """Modifier group response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     name: str = Field(..., min_length=1, max_length=200)

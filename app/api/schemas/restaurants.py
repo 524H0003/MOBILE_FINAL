@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime, time
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domain.enums import RestaurantStatus
 from app.domain.types import AddressType, MoneyType, PhoneNumberType
@@ -78,7 +78,7 @@ class RestaurantBusyUpdate(BaseModel):
 class RestaurantResponse(RestaurantBase):
     """Restaurant response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     owner_id: UUID
@@ -87,11 +87,43 @@ class RestaurantResponse(RestaurantBase):
     created_at: datetime
     updated_at: datetime
 
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "owner_id": data.owner_id,
+            "name": data.name,
+            "description": data.description,
+            "address": data.address,
+            "phone": data.phone,
+            "email": data.email,
+            "cuisine_type": getattr(data, "cuisine_type", None),
+            "opening_time": data.opening_time,
+            "closing_time": data.closing_time,
+            "delivery_radius_km": data.delivery_radius_km,
+            "minimum_order_amount": data.min_order_amount,
+            "delivery_fee": data.delivery_fee,
+            "status": data.status if data.is_active else RestaurantStatus.SUSPENDED,
+            "busy_until": data.busy_until,
+            "weekly_schedule": data.weekly_schedule,
+            "custom_schedules": data.custom_schedules,
+            "avatar_url": data.logo_url,
+            "cover_url": data.cover_image_url,
+            "rating": data.rating,
+            "total_reviews": data.total_reviews,
+            "created_at": data.created_at,
+            "updated_at": data.updated_at,
+        }
+
 
 class RestaurantSummaryResponse(BaseModel):
     """Restaurant summary response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     name: str
@@ -103,3 +135,22 @@ class RestaurantSummaryResponse(BaseModel):
     total_reviews: int = Field(default=0, ge=0)
     avatar_url: str | None = None
     cover_url: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_entity(cls, data: Any) -> Any:
+        """Map domain entity field names onto the API schema."""
+        if isinstance(data, dict):
+            return data
+        return {
+            "id": data.id,
+            "name": data.name,
+            "cuisine_type": getattr(data, "cuisine_type", None),
+            "status": data.status if data.is_active else RestaurantStatus.SUSPENDED,
+            "minimum_order_amount": data.min_order_amount,
+            "delivery_fee": data.delivery_fee,
+            "rating": data.rating,
+            "total_reviews": data.total_reviews,
+            "avatar_url": data.logo_url,
+            "cover_url": data.cover_image_url,
+        }

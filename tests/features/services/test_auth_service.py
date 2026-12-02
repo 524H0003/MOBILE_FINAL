@@ -61,19 +61,18 @@ async def test_register_duplicate_phone_raises(session) -> None:
         )
 
 
-async def test_register_duplicate_phone_in_raw_format_is_not_detected(session) -> None:
-    """Document current behavior: duplicate check compares raw input to stored +84 phone."""
+async def test_register_duplicate_phone_in_raw_format_is_detected(session) -> None:
+    """Duplicate check normalizes raw input before comparing to stored +84 phone."""
     await create_user(session, phone="0912345678")
     service = AuthService(session)
 
-    user = await service.register(
-        email="raw-phone@example.com",
-        phone="0912345678",
-        password="Password123",
-        full_name="Raw Phone",
-    )
-
-    assert user.phone.number == "+84912345678"
+    with pytest.raises(ValueError, match="Phone number already registered"):
+        await service.register(
+            email="raw-phone@example.com",
+            phone="0912345678",
+            password="Password123",
+            full_name="Raw Phone",
+        )
 
 
 async def test_login_success(session) -> None:

@@ -46,7 +46,7 @@ class UserUpdate(BaseModel):
 class UserResponse(UserBase):
     """User response schema."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     created_at: datetime
@@ -56,7 +56,7 @@ class UserResponse(UserBase):
 class UserProfileResponse(BaseModel):
     """Current user profile response."""
 
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     email: EmailStr

@@ -21,10 +21,7 @@ from tests.helpers import patch_order_repository_add
 
 def _delivery_address() -> dict[str, object]:
     return {
-        "street": "123 Main Street",
-        "ward": "Ward 1",
-        "district": "District 1",
-        "city": "Ho Chi Minh City",
+        "address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City",
         "latitude": 10.0,
         "longitude": 106.0,
     }

@@ -12,12 +12,11 @@ def _restaurant_payload() -> dict[str, object]:
     return {
         "name": "New Restaurant",
         "description": "A new place",
-        "street": "123 Main Street",
-        "ward": "Ward 1",
-        "district": "District 1",
-        "city": "Ho Chi Minh City",
-        "latitude": "10.0",
-        "longitude": "106.0",
+        "address": {
+            "address": "123 Main Street, Ward 1, District 1, Ho Chi Minh City",
+            "latitude": "10.0",
+            "longitude": "106.0",
+        },
         "phone": "0912345678",
         "email": "restaurant@example.com",
         "opening_time": "08:00",

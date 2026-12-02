@@ -166,7 +166,7 @@ class MenuController(BaseController):  # type: ignore[misc]
                             updated_at=now,
                             group_id=group_id,
                             name=mod.name,
-                            price=Money(amount=mod.price),
+                            price=mod.price,
                         )
                         for mod in group.modifiers
                     ],
@@ -177,8 +177,8 @@ class MenuController(BaseController):  # type: ignore[misc]
             category_id=request.category_id,
             name=request.name,
             description=request.description,
-            price=Money(amount=request.price),
-            original_price=Money(amount=request.discounted_price) if request.discounted_price else None,
+            price=request.price,
+            original_price=request.discounted_price,
             image_url=request.image_url,
             status=request.status,
             is_vegetarian=False,
@@ -203,10 +203,10 @@ class MenuController(BaseController):  # type: ignore[misc]
         await _ensure_restaurant_owner(session, item.restaurant_id, current_user)
         data = request.model_dump(exclude_unset=True)
         if "price" in data and data["price"] is not None:
-            item.price = Money(amount=data["price"])
+            item.price = data["price"]
             del data["price"]
         if "discounted_price" in data:
-            item.original_price = Money(amount=data["discounted_price"]) if data["discounted_price"] else None
+            item.original_price = data["discounted_price"]
             del data["discounted_price"]
         if "modifier_groups" in data:
             # Handle modifier groups update
@@ -231,7 +231,7 @@ class MenuController(BaseController):  # type: ignore[misc]
                                 updated_at=now,
                                 group_id=group_id,
                                 name=mod["name"],
-                                price=Money(amount=mod["price"]),
+                                price=mod["price"],
                             )
                             for mod in group["modifiers"]
                         ],
@@ -285,10 +285,8 @@ class MenuController(BaseController):  # type: ignore[misc]
             description=request.description,
             type=PromotionType(request.discount_type),
             value=request.discount_value,
-            min_order_amount=Money(amount=request.minimum_order_amount),
-            max_discount_amount=(
-                Money(amount=request.maximum_discount_amount) if request.maximum_discount_amount else None
-            ),
+            min_order_amount=request.minimum_order_amount,
+            max_discount_amount=request.maximum_discount_amount,
             usage_limit=request.usage_limit,
             user_usage_limit=request.user_usage_limit,
             start_at=datetime.combine(request.start_date, time.min),
