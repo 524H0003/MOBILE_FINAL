@@ -1,0 +1,53 @@
+@startuml UC5 Tracking & Post-purchase Sequence
+title UC5: Tracking & Post-purchase - Sequence Diagram
+
+actor Customer
+participant "Android App" as App
+participant "Order Controller" as OrderCtrl
+participant "Order Service" as OrderSvc
+participant "Delivery Service" as DeliverySvc
+participant "Review Service" as ReviewSvc
+participant "Repository" as Repo
+
+Customer -> App: Open order tracking
+App -> OrderCtrl: GET /orders/{id}
+OrderCtrl -> OrderSvc: get_order(order_id)
+OrderSvc -> Repo: get_order(order_id)
+Repo --> OrderSvc: order
+OrderSvc --> OrderCtrl: order
+OrderCtrl --> App: order details
+
+App -> DeliverySvc: GET /deliveries/{order_id}/tracking
+DeliverySvc -> Repo: get_delivery_by_order(order_id)
+Repo --> DeliverySvc: delivery
+DeliverySvc --> App: driver location, status
+App --> Customer: Show tracking map
+
+Customer -> App: Order delivered
+App -> OrderCtrl: GET /orders/{id}
+OrderCtrl -> OrderSvc: get_order(order_id)
+OrderSvc -> Repo: get_order(order_id)
+Repo --> OrderSvc: order (DELIVERED)
+OrderSvc --> OrderCtrl: order
+OrderCtrl --> App: order delivered
+App --> Customer: Show review prompt
+
+Customer -> App: Submit review
+App -> OrderCtrl: POST /reviews
+OrderCtrl -> ReviewSvc: create_review(order_id, rating, comment)
+ReviewSvc -> Repo: save_review(review)
+ReviewSvc -> Repo: update_restaurant_rating(restaurant_id)
+ReviewSvc --> OrderCtrl: review created
+OrderCtrl --> App: success
+App --> Customer: Review submitted
+
+Customer -> App: Reorder
+App -> OrderCtrl: POST /orders/reorder
+OrderCtrl -> OrderSvc: reorder(order_id)
+OrderSvc -> Repo: get_order_items(order_id)
+Repo --> OrderSvc: items
+OrderSvc --> OrderCtrl: cart items
+OrderCtrl --> App: cart populated
+App --> Customer: Ready for checkout
+
+@enduml

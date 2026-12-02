@@ -1,0 +1,58 @@
+@startuml D2C F&B Platform Use Case Overview
+title D2C F&B Platform - Use Case Overview
+
+' Actors
+actor Customer
+actor Merchant
+actor "Delivery Partner" as DP
+
+' Use Cases
+usecase "Browse & Customize Item" as UC1
+usecase "Checkout & Real-time Shipping" as UC2
+usecase "Merchant Order Processing" as UC3
+usecase "Automated Delivery Dispatch" as UC4
+usecase "Tracking & Post-purchase" as UC5
+usecase "Account Management" as UC6
+usecase "Menu Management" as UC7
+usecase "Review & Rating" as UC8
+usecase "Notification Management" as UC9
+usecase "Payment Processing" as UC10
+
+' Include relationships
+UC1 ..> UC6 : <<include>>
+UC2 ..> UC6 : <<include>>
+UC3 ..> UC6 : <<include>>
+UC4 ..> UC6 : <<include>>
+UC5 ..> UC6 : <<include>>
+UC3 ..> UC7 : <<include>>
+UC5 ..> UC8 : <<include>>
+UC1 ..> UC9 : <<include>>
+UC2 ..> UC9 : <<include>>
+UC5 ..> UC9 : <<include>>
+UC2 ..> UC10 : <<include>>
+
+' Extend relationships
+usecase "Apply Promotion" as P1
+usecase "Apply Discount Code" as P2
+usecase "Write Review" as R1
+usecase "Reorder" as R2
+P1 ..> UC2 : <<extend>>
+P2 ..> UC2 : <<extend>>
+R1 ..> UC5 : <<extend>>
+R2 ..> UC5 : <<extend>>
+
+' Associations
+Customer -> UC1
+Customer -> UC2
+Customer -> UC5
+Customer -> UC6
+Customer -> UC9
+
+Merchant -> UC3
+Merchant -> UC7
+Merchant -> UC9
+
+DP -> UC4
+DP -> UC9
+
+@enduml

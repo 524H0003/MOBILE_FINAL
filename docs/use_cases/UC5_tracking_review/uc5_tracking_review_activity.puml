@@ -1,0 +1,38 @@
+@startuml UC5 Tracking & Post-purchase Activity
+title UC5: Tracking & Post-purchase - Activity Diagram
+
+start
+
+:Customer views order tracking;
+:Display real-time driver location;
+
+if (Order delivered?) then (yes)
+  :Show delivered status;
+  :Prompt for review;
+  
+  if (Write review?) then (yes)
+    :Enter rating (1-5);
+    :Enter comment;
+    :Upload images (optional);
+    :Submit review;
+    :Update restaurant rating;
+  else (no)
+    :Skip review;
+  endif
+  
+  :Show reorder option;
+  
+  if (Reorder?) then (yes)
+    :Add previous items to cart;
+    :Proceed to checkout;
+  else (no)
+    :Return to home;
+  endif
+else (no)
+  :Show estimated delivery time;
+  :Show driver contact;
+  :Allow contact driver;
+  :Continue tracking;
+endif
+
+@enduml

@@ -1,0 +1,46 @@
+@startuml UC4 Automated Delivery Dispatch Activity
+title UC4: Automated Delivery Dispatch - Activity Diagram
+
+start
+
+:Order marked READY by merchant;
+:Trigger auto-dispatch;
+
+:Select delivery provider;
+:Get delivery quote;
+
+if (Quote successful?) then (yes)
+  :Create delivery record;
+  :Dispatch to provider;
+  
+  if (Provider accepts?) then (yes)
+    :Assign driver;
+    :Update status to ASSIGNED;
+    :Notify customer & merchant;
+  else (no)
+    :Try alternative provider;
+    
+    if (Alternative available?) then (yes)
+      :Dispatch to alternative;
+    else (no)
+      :Mark dispatch failed;
+      :Notify merchant to handle manually;
+      stop
+    endif
+  endif
+else (no)
+  :Log error;
+  :Retry or manual dispatch;
+  stop
+endif
+
+:Driver picks up order;
+:Update status to PICKED_UP;
+:Start real-time tracking;
+
+:Driver delivers order;
+:Update status to DELIVERED;
+:Complete delivery;
+:Notify customer;
+
+@enduml

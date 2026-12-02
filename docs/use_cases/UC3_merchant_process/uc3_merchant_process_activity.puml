@@ -1,0 +1,40 @@
+@startuml UC3 Merchant Order Processing Activity
+title UC3: Merchant Order Processing - Activity Diagram
+
+start
+
+:Merchant receives new order notification;
+:Open order details;
+
+if (Restaurant open?) then (yes)
+  :Review order items;
+  :Check preparation time;
+else (no)
+  :Auto-reject (closed);
+  :Send rejection notification;
+  stop
+endif
+
+if (Accept order?) then (yes)
+  :Confirm order;
+  :Set preparation time;
+  :Update status to CONFIRMED;
+  :Notify customer;
+  
+  :Prepare food;
+  
+  if (Food ready?) then (yes)
+    :Mark as READY;
+    :Notify delivery dispatch;
+  else (no)
+    :Continue preparation;
+  endif
+else (no)
+  :Reject order;
+  :Enter rejection reason;
+  :Update status to REJECTED;
+  :Notify customer;
+  stop
+endif
+
+@enduml

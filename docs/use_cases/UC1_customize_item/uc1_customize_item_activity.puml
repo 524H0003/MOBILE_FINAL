@@ -1,0 +1,51 @@
+@startuml UC1 Browse & Customize Item Activity
+title UC1: Browse & Customize Item - Activity Diagram
+
+start
+
+:Customer opens app;
+:Browse restaurant list;
+
+if (Select restaurant?) then (yes)
+  :View restaurant details;
+  :Browse menu categories;
+else (no)
+  :Return to restaurant list;
+  stop
+endif
+
+:Select menu item;
+
+if (Item has modifiers?) then (yes)
+  :Display modifier groups;
+  
+  if (Modifier group type?) then (single choice)
+    :Show radio buttons;
+    :Select one option;
+  else (multiple choice)
+    :Show checkboxes;
+    :Select multiple options;
+  endif
+  
+  if (Selection valid?) then (yes)
+    :Update item price;
+  else (no)
+    :Show validation error;
+    :Re-select modifiers;
+  endif
+else (no)
+  :Skip modifiers;
+endif
+
+:Add item to cart;
+:Update cart state;
+
+if (Add more items?) then (yes)
+  :Continue browsing;
+  stop
+else (no)
+  :Proceed to checkout;
+  stop
+endif
+
+@enduml

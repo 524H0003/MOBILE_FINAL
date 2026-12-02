@@ -1,0 +1,58 @@
+@startuml UC2 Checkout & Real-time Shipping Activity
+title UC2: Checkout & Real-time Shipping - Activity Diagram
+
+start
+
+:Customer proceeds to checkout;
+:Review cart items;
+
+if (Apply promotion code?) then (yes)
+  :Enter promotion code;
+  
+  if (Code valid?) then (yes)
+    :Apply discount;
+    :Update total;
+  else (no)
+    :Show error message;
+    :Continue without code;
+  endif
+else (no)
+  :Skip promotion;
+endif
+
+:Enter delivery address;
+:Add customer note;
+
+:Request shipping quote;
+
+if (Quote available?) then (yes)
+  :Display shipping options;
+  :Select delivery provider;
+  
+  if (Accept shipping fee?) then (yes)
+    :Confirm order;
+  else (no)
+    :Cancel checkout;
+    stop
+  endif
+else (no)
+  :Show error;
+  :Try again or cancel;
+  stop
+endif
+
+:Create order;
+:Process payment;
+
+if (Payment successful?) then (yes)
+  :Order confirmed;
+  :Send confirmation;
+  :Notify merchant;
+  stop
+else (no)
+  :Payment failed;
+  :Retry payment;
+  stop
+endif
+
+@enduml

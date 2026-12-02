@@ -1,0 +1,35 @@
+@startuml UC1 Browse & Customize Item Sequence
+title UC1: Browse & Customize Item - Sequence Diagram
+
+actor Customer
+participant "Android App" as App
+participant "REST API" as API
+participant "Repository" as Repo
+
+Customer -> App: Open app
+App -> API: GET /restaurants
+API -> Repo: list_restaurants()
+Repo --> API: restaurants
+API --> App: restaurant list
+App --> Customer: Display restaurants
+
+Customer -> App: Select restaurant
+App -> API: GET /restaurants/{id}/menu
+API -> Repo: list_menu_items(restaurant_id)
+Repo --> API: menu items with categories
+API --> App: menu with categories
+App --> Customer: Display menu
+
+Customer -> App: Select item with modifiers
+App -> API: GET /menu-items/{id}/modifiers
+API -> Repo: get_modifier_groups(item_id)
+Repo --> API: modifier groups with options
+API --> App: modifiers
+App --> Customer: Show modifier selection UI
+
+Customer -> App: Select modifiers
+App -> App: Validate selection and calculate price
+App -> App: Add to cart
+App --> Customer: Update cart
+
+@enduml

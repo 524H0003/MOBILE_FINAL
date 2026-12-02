@@ -1,0 +1,75 @@
+@startuml D2C F&B Platform System Architecture
+title System Architecture - D2C F&B Platform
+
+package "Frontend Layer" {
+  [Android App (Compose)] as Android
+  [REST API Client] as RestClient
+  [SSE Client] as SSEClient
+}
+
+package "API Layer" {
+  [FastAPI Controllers] as Controllers
+  [Authentication Middleware] as Auth
+  [Request Validation] as Validation
+}
+
+package "Service Layer" {
+  [Order Service] as OrderSvc
+  [Delivery Service] as DeliverySvc
+  [Payment Service] as PaymentSvc
+  [Notification Service] as NotifSvc
+  [Review Service] as ReviewSvc
+  [Auth Service] as AuthSvc
+}
+
+package "Adapter Layer" {
+  [AhaMove Adapter] as AhaMove
+  [Lalamove Adapter] as Lalamove
+  [MoMo Adapter] as MoMo
+  [VNPay Adapter] as VNPay
+}
+
+package "Data Layer" {
+  [PostgreSQL/SQLite] as DB
+  [Repository Pattern] as Repo
+  [ORM Models] as ORM
+}
+
+' Frontend to API
+Android --> RestClient
+Android --> SSEClient
+RestClient --> Controllers
+SSEClient --> Controllers
+
+' API to Service
+Controllers --> Auth
+Controllers --> Validation
+Auth --> AuthSvc
+Validation --> OrderSvc
+Validation --> DeliverySvc
+Validation --> PaymentSvc
+Validation --> ReviewSvc
+
+' Service to Adapter
+OrderSvc --> DeliverySvc
+OrderSvc --> PaymentSvc
+DeliverySvc --> AhaMove
+DeliverySvc --> Lalamove
+PaymentSvc --> MoMo
+PaymentSvc --> VNPay
+
+' Service to Data
+OrderSvc --> Repo
+DeliverySvc --> Repo
+PaymentSvc --> Repo
+ReviewSvc --> Repo
+AuthSvc --> Repo
+Repo --> ORM
+ORM --> DB
+
+' Notifications
+OrderSvc --> NotifSvc
+DeliverySvc --> NotifSvc
+NotifSvc --> SSEClient
+
+@enduml

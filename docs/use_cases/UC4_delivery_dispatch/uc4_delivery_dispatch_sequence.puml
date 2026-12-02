@@ -1,0 +1,41 @@
+@startuml UC4 Automated Delivery Dispatch Sequence
+title UC4: Automated Delivery Dispatch - Sequence Diagram
+
+participant "Order Service" as OrderSvc
+participant "Delivery Service" as DeliverySvc
+participant "Delivery Adapter" as Adapter
+participant "Notification Service" as NotifSvc
+participant "Mobile App" as App
+participant "Repository" as Repo
+
+OrderSvc -> DeliverySvc: auto_dispatch(order_id)
+DeliverySvc -> Repo: get_order(order_id)
+Repo --> DeliverySvc: order
+DeliverySvc -> Adapter: get_quote(pickup, dropoff)
+Adapter --> DeliverySvc: quote (fee, ETA, provider)
+DeliverySvc -> Repo: save_delivery(delivery, PENDING)
+DeliverySvc -> Adapter: create_order(order_details)
+Adapter --> DeliverySvc: provider_order_id
+
+alt Provider accepts
+  Adapter --> DeliverySvc: driver assigned
+  DeliverySvc -> Repo: update_delivery(ASSIGNED, driver)
+  DeliverySvc -> NotifSvc: notify_dispatch(order, driver)
+  NotifSvc --> App: SSE event
+else Provider rejects
+  DeliverySvc -> Adapter: try_alternative()
+  Adapter --> DeliverySvc: alternative result
+end
+
+DeliverySvc -> Adapter: poll_tracking(provider_order_id)
+Adapter --> DeliverySvc: driver_location, status
+DeliverySvc -> Repo: update_delivery_tracking(location, status)
+DeliverySvc -> NotifSvc: notify_tracking_update(order, location)
+NotifSvc --> App: SSE event
+
+Adapter --> DeliverySvc: delivered
+DeliverySvc -> Repo: update_delivery(DELIVERED)
+DeliverySvc -> NotifSvc: notify_delivered(order)
+NotifSvc --> App: SSE event
+
+@enduml

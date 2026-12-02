@@ -1,0 +1,228 @@
+@startuml D2C F&B Platform ERD
+title Entity Relationship Diagram - D2C F&B Platform
+
+entity "users" as users {
+  * id : UUID
+  --
+  email : String
+  phone : String
+  full_name : String
+  password_hash : String
+  role : UserRole
+  is_active : Boolean
+  avatar_url : String
+  last_login_at : DateTime
+}
+
+entity "restaurants" as restaurants {
+  * id : UUID
+  --
+  owner_id : UUID (FK)
+  name : String
+  description : Text
+  address : Address
+  phone : String
+  email : String
+  logo_url : String
+  cover_image_url : String
+  is_active : Boolean
+  opening_time : String
+  closing_time : String
+  min_order_amount : Money
+  delivery_fee : Money
+  delivery_radius_km : Decimal
+  rating : Decimal
+  total_reviews : Integer
+  status : RestaurantStatus
+  busy_until : DateTime
+  weekly_schedule : Text
+  custom_schedules : Text
+}
+
+entity "categories" as categories {
+  * id : UUID
+  --
+  restaurant_id : UUID (FK)
+  name : String
+  description : Text
+  image_url : String
+  display_order : Integer
+  is_active : Boolean
+}
+
+entity "menu_items" as menu_items {
+  * id : UUID
+  --
+  restaurant_id : UUID (FK)
+  category_id : UUID (FK)
+  name : String
+  description : Text
+  price : Money
+  original_price : Money
+  image_url : String
+  status : MenuItemStatus
+  is_vegetarian : Boolean
+  is_vegan : Boolean
+  is_spicy : Boolean
+  preparation_time_minutes : Integer
+  calories : Integer
+  allergens : Text
+  display_order : Integer
+}
+
+entity "promotions" as promotions {
+  * id : UUID
+  --
+  restaurant_id : UUID (FK)
+  name : String
+  description : Text
+  type : PromotionType
+  value : Decimal
+  min_order_amount : Money
+  max_discount_amount : Money
+  usage_limit : Integer
+  usage_count : Integer
+  user_usage_limit : Integer
+  start_at : DateTime
+  end_at : DateTime
+  is_active : Boolean
+  applicable_menu_item_ids : Text
+  applicable_category_ids : Text
+}
+
+entity "orders" as orders {
+  * id : UUID
+  --
+  customer_id : UUID (FK)
+  restaurant_id : UUID (FK)
+  status : OrderStatus
+  subtotal : Money
+  delivery_fee : Money
+  discount_amount : Money
+  total_amount : Money
+  promotion_id : UUID (FK)
+  promotion_code : String
+  delivery_provider : DeliveryProvider
+  address : Address
+  customer_note : Text
+  restaurant_note : Text
+  estimated_preparation_time_minutes : Integer
+  confirmed_at : DateTime
+  ready_at : DateTime
+  dispatched_at : DateTime
+  delivered_at : DateTime
+  cancelled_at : DateTime
+  cancellation_reason : Text
+}
+
+entity "order_items" as order_items {
+  * id : UUID
+  --
+  order_id : UUID (FK)
+  menu_item_id : UUID (FK)
+  menu_item_name : String
+  menu_item_price : Money
+  quantity : Integer
+  note : Text
+  allergens : Text
+  subtotal : Money
+}
+
+entity "payments" as payments {
+  * id : UUID
+  --
+  order_id : UUID (FK)
+  amount : Money
+  status : PaymentStatus
+  provider : String
+  provider_transaction_id : String
+  provider_response : Text
+  paid_at : DateTime
+  failed_at : DateTime
+  failure_reason : Text
+}
+
+entity "deliveries" as deliveries {
+  * id : UUID
+  --
+  order_id : UUID (FK)
+  provider : DeliveryProvider
+  provider_order_id : String
+  status : DeliveryStatus
+  driver_name : String
+  driver_phone : String
+  driver_vehicle : String
+  driver_license_plate : String
+  driver_current_location : Coordinates
+  pickup_address : Address
+  dropoff_address : Address
+  distance_km : Decimal
+  estimated_duration_minutes : Integer
+  fee : Money
+  assigned_at : DateTime
+  picked_up_at : DateTime
+  delivered_at : DateTime
+  failed_at : DateTime
+  failure_reason : Text
+  tracking_url : String
+}
+
+entity "reviews" as reviews {
+  * id : UUID
+  --
+  customer_id : UUID (FK)
+  restaurant_id : UUID (FK)
+  order_id : UUID (FK)
+  rating : Integer
+  comment : Text
+  images : Text
+  is_verified : Boolean
+}
+
+entity "modifier_groups" as modifier_groups {
+  * id : UUID
+  --
+  menu_item_id : UUID (FK)
+  name : String
+  min_selection : Integer
+  max_selection : Integer
+  display_order : Integer
+}
+
+entity "modifiers" as modifiers {
+  * id : UUID
+  --
+  group_id : UUID (FK)
+  name : String
+  price : Money
+}
+
+entity "order_item_modifiers" as order_item_modifiers {
+  * id : UUID
+  --
+  order_item_id : UUID (FK)
+  modifier_id : UUID (FK)
+}
+
+' Relationships
+users ||--o{ restaurants
+users ||--o{ orders
+users ||--o{ reviews
+restaurants ||--o{ categories
+restaurants ||--o{ menu_items
+restaurants ||--o{ promotions
+restaurants ||--o{ orders
+restaurants ||--o{ reviews
+categories ||--o{ menu_items
+menu_items ||--o{ order_items
+menu_items ||--o{ modifier_groups
+promotions ||--o{ orders
+orders ||--o{ order_items
+orders ||--|| payments
+orders ||--|| deliveries
+orders ||--|| reviews
+modifier_groups ||--o{ modifiers
+order_items ||--o{ order_item_modifiers
+modifiers ||--o{ order_item_modifiers
+
+@enduml

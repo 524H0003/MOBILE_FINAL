@@ -1,0 +1,49 @@
+@startuml UC3 Merchant Order Processing Sequence
+title UC3: Merchant Order Processing - Sequence Diagram
+
+actor Merchant
+participant "Android App" as App
+participant "Order Controller" as OrderCtrl
+participant "Order Service" as OrderSvc
+participant "Notification Service" as NotifSvc
+participant "Repository" as Repo
+
+Merchant -> App: Open merchant dashboard
+App -> OrderCtrl: GET /merchant/orders
+OrderCtrl -> OrderSvc: get_merchant_orders(restaurant_id)
+OrderSvc -> Repo: list_orders_by_restaurant(restaurant_id)
+Repo --> OrderSvc: orders
+OrderSvc --> OrderCtrl: order list
+OrderCtrl --> App: orders
+App --> Merchant: Display orders
+
+Merchant -> App: Select order
+App -> OrderCtrl: GET /orders/{id}
+OrderCtrl -> OrderSvc: get_order(order_id)
+OrderSvc -> Repo: get_order(order_id)
+Repo --> OrderSvc: order
+OrderSvc --> OrderCtrl: order details
+OrderCtrl --> App: order details
+App --> Merchant: Show order items
+
+Merchant -> App: Accept order
+App -> OrderCtrl: POST /orders/{id}/accept
+OrderCtrl -> OrderSvc: accept_order(order_id, prep_time)
+OrderSvc -> Repo: update_order_status(order_id, CONFIRMED)
+OrderSvc -> NotifSvc: notify_order_accepted(order)
+NotifSvc --> App: SSE event
+OrderSvc --> OrderCtrl: order accepted
+OrderCtrl --> App: success
+App --> Merchant: Order confirmed
+
+Merchant -> App: Mark ready
+App -> OrderCtrl: POST /orders/{id}/ready
+OrderCtrl -> OrderSvc: mark_ready(order_id)
+OrderSvc -> Repo: update_order_status(order_id, READY)
+OrderSvc -> NotifSvc: notify_order_ready(order)
+NotifSvc --> App: SSE event
+OrderSvc --> OrderCtrl: order ready
+OrderCtrl --> App: success
+App --> Merchant: Ready for pickup
+
+@enduml
