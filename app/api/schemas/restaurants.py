@@ -30,7 +30,6 @@ def _address_dict(value: object) -> object:
     return value
 
 
-
 class RestaurantBase(BaseModel):
     """Base restaurant schema."""
 

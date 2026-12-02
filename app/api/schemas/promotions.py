@@ -111,9 +111,8 @@ class PromotionResponse(BaseModel):
             "end_date": data.end_at.date(),
             "usage_limit": data.usage_limit,
             "user_usage_limit": data.user_usage_limit,
-            "status": getattr(data, "status", None) or (
-                PromotionStatus.ACTIVE if data.is_active else PromotionStatus.INACTIVE
-            ),
+            "status": getattr(data, "status", None)
+            or (PromotionStatus.ACTIVE if data.is_active else PromotionStatus.INACTIVE),
             "applicable_item_ids": data.applicable_menu_item_ids,
             "applicable_category_ids": data.applicable_category_ids,
             "created_at": data.created_at,

@@ -30,7 +30,6 @@ def _address_dict(value: object) -> object:
     return value
 
 
-
 class OrderItemCreate(BaseModel):
     """Order item creation schema."""
 
