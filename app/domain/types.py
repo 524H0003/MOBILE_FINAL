@@ -10,8 +10,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from pydantic import BeforeValidator, PlainSerializer, WithJsonSchema
-from sqlalchemy import Numeric, String, TypeDecorator
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import JSON, Numeric, String, TypeDecorator
 
 from app.domain.value_objects import Address, Money, PhoneNumber
 
@@ -169,7 +168,7 @@ class MoneyTypeDecorator(TypeDecorator):
 class AddressTypeDecorator(TypeDecorator):
     """SQLAlchemy TypeDecorator for Address value object (stored as JSON)."""
 
-    impl = JSONB
+    impl = JSON
     cache_ok = True
 
     def process_bind_param(self, value: Address | None, dialect) -> dict | None:
