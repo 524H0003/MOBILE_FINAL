@@ -72,7 +72,7 @@ class UserController(BaseController):  # type: ignore[misc]
         try:
             user = await service.register(
                 email=str(request.email),
-                phone=request.phone,
+                phone=request.phone.number,
                 password=request.password,
                 full_name=request.full_name,
                 role=request.role,

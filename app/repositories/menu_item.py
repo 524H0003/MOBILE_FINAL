@@ -240,7 +240,7 @@ class MenuItemRepository(BaseRepository[DomainMenuItem, MenuItemModel]):
         mod_model: ModifierModel | None = mod_result.scalar_one_or_none()
         if mod_model:
             mod_model.name = modifier.name
-            mod_model.price = modifier.price.amount
+            mod_model.price = modifier.price
             mod_model.updated_at = modifier.updated_at
 
     async def _create_new_modifier(self, group_model: ModifierGroupModel, modifier: DomainModifier) -> None:

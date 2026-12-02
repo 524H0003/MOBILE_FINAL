@@ -36,6 +36,15 @@ class OrderItemInput(TypedDict):
     modifier_ids: list[uuid.UUID]
 
 
+def _as_optional_float(value: object) -> float | None:
+    """Coerce an arbitrary value to float (or None)."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float, str, Decimal)):
+        return float(value)
+    raise ValueError(f"Cannot parse float from {type(value)}")
+
+
 class OrderService:
     """Order service for order management."""
 
@@ -67,8 +76,8 @@ class OrderService:
         if not isinstance(delivery_address, Address):
             delivery_address = Address(
                 address=str(delivery_address.get("address") or ""),
-                latitude=delivery_address.get("latitude"),
-                longitude=delivery_address.get("longitude"),
+                latitude=_as_optional_float(delivery_address.get("latitude")),
+                longitude=_as_optional_float(delivery_address.get("longitude")),
             )
 
         delivery_fee = await self._calculate_delivery_fee(restaurant, delivery_address, delivery_provider)

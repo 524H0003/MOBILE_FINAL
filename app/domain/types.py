@@ -7,7 +7,7 @@ combining Pydantic validation/serialization with SQLAlchemy persistence.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BeforeValidator, PlainSerializer, WithJsonSchema
 from sqlalchemy import JSON, Numeric, String, TypeDecorator
@@ -101,7 +101,7 @@ PositiveMoneyType = Annotated[
 ]
 
 
-def _validate_address(value: dict | Address | str) -> Address:
+def _validate_address(value: dict[str, Any] | Address | str) -> Address:
     """Parse and validate address from dict, string, or Address."""
     if isinstance(value, Address):
         return value
@@ -110,13 +110,22 @@ def _validate_address(value: dict | Address | str) -> Address:
     if isinstance(value, dict):
         return Address(
             address=str(value.get("address") or ""),
-            latitude=value.get("latitude"),
-            longitude=value.get("longitude"),
+            latitude=_as_float(value.get("latitude")),
+            longitude=_as_float(value.get("longitude")),
         )
     raise ValueError(f"Cannot parse address from {type(value)}")
 
 
-def _serialize_address(value: Address) -> dict:
+def _as_float(value: object) -> float | None:
+    """Coerce an arbitrary value to float (or None)."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float, str, Decimal)):
+        return float(value)
+    raise ValueError(f"Cannot parse float from {type(value)}")
+
+
+def _serialize_address(value: Address) -> dict[str, Any]:
     """Serialize Address to dict for JSON/API."""
     return {
         "address": value.address,
@@ -128,7 +137,7 @@ def _serialize_address(value: Address) -> dict:
 AddressType = Annotated[
     Address,
     BeforeValidator(_validate_address),
-    PlainSerializer(_serialize_address, return_type=dict, when_used="always"),
+    PlainSerializer(_serialize_address, return_type=dict[str, Any], when_used="always"),
     WithJsonSchema(
         {
             "type": "object",
@@ -147,13 +156,13 @@ AddressType = Annotated[
 # =============================================================================
 
 
-class PhoneNumberTypeDecorator(TypeDecorator):
+class PhoneNumberTypeDecorator(TypeDecorator[PhoneNumber]):
     """SQLAlchemy TypeDecorator for PhoneNumber value object."""
 
     impl = String(20)
     cache_ok = True
 
-    def process_bind_param(self, value: PhoneNumber | None, dialect) -> str | None:
+    def process_bind_param(self, value: PhoneNumber | None, dialect: Any) -> str | None:
         """Convert PhoneNumber to string for database storage."""
         if value is None:
             return None
@@ -161,20 +170,20 @@ class PhoneNumberTypeDecorator(TypeDecorator):
             return value.number
         return PhoneNumber.normalize(str(value))
 
-    def process_result_value(self, value: str | None, dialect) -> PhoneNumber | None:
+    def process_result_value(self, value: str | None, dialect: Any) -> PhoneNumber | None:
         """Convert string from database to PhoneNumber."""
         if value is None:
             return None
         return PhoneNumber(number=value)
 
 
-class MoneyTypeDecorator(TypeDecorator):
+class MoneyTypeDecorator(TypeDecorator[Money]):
     """SQLAlchemy TypeDecorator for Money value object."""
 
     impl = Numeric(12, 2)
     cache_ok = True
 
-    def process_bind_param(self, value: Money | None, dialect) -> Decimal | None:
+    def process_bind_param(self, value: Money | None, dialect: Any) -> Decimal | None:
         """Convert Money to Decimal for database storage."""
         if value is None:
             return None
@@ -182,20 +191,20 @@ class MoneyTypeDecorator(TypeDecorator):
             return value.amount
         return Decimal(str(value))
 
-    def process_result_value(self, value: Decimal | None, dialect) -> Money | None:
+    def process_result_value(self, value: Decimal | None, dialect: Any) -> Money | None:
         """Convert Decimal from database to Money."""
         if value is None:
             return None
         return Money(amount=value)
 
 
-class AddressTypeDecorator(TypeDecorator):
+class AddressTypeDecorator(TypeDecorator[Address]):
     """SQLAlchemy TypeDecorator for Address value object (stored as JSON)."""
 
     impl = JSON
     cache_ok = True
 
-    def process_bind_param(self, value: Address | None, dialect) -> dict | None:
+    def process_bind_param(self, value: Address | None, dialect: Any) -> dict[str, Any] | None:
         """Convert Address to dict for database storage."""
         if value is None:
             return None
@@ -207,14 +216,14 @@ class AddressTypeDecorator(TypeDecorator):
             }
         return value
 
-    def process_result_value(self, value: dict | None, dialect) -> Address | None:
+    def process_result_value(self, value: dict[str, Any] | None, dialect: Any) -> Address | None:
         """Convert dict from database to Address."""
         if value is None:
             return None
         return Address(
             address=value.get("address", ""),
-            latitude=value.get("latitude"),
-            longitude=value.get("longitude"),
+            latitude=_as_float(value.get("latitude")),
+            longitude=_as_float(value.get("longitude")),
         )
 
 

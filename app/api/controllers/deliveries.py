@@ -112,7 +112,7 @@ class DeliveryController(BaseController):  # type: ignore[misc]
                 order_id,
                 status=request.status,
                 driver_name=request.driver_name,
-                driver_phone=request.driver_phone,
+                driver_phone=request.driver_phone.number if request.driver_phone else None,
                 driver_vehicle=request.driver_vehicle,
                 driver_license_plate=request.driver_license_plate,
                 tracking_url=request.tracking_url,

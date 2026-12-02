@@ -353,6 +353,8 @@ class AhamoveDeliveryAdapter:
             estimates[0],
         )
         detail = chosen.get("data") if isinstance(chosen.get("data"), dict) else chosen
+        if not isinstance(detail, dict):
+            detail = {}
         total_fee = detail.get("total_fee", detail.get("total_price", 0))
         distance = detail.get("distance", 0)
         duration_seconds = detail.get("duration", 0)
@@ -399,6 +401,8 @@ class AhamoveDeliveryAdapter:
 
         data = await self._post("/orders", payload)
         order_detail = data.get("order") if isinstance(data.get("order"), dict) else {}
+        if not isinstance(order_detail, dict):
+            order_detail = {}
 
         return DeliveryBooking(
             provider_order_id=str(data.get("order_id") or order_detail.get("_id") or tracking_number),
