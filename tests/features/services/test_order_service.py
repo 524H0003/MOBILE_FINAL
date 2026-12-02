@@ -52,6 +52,28 @@ async def test_create_order_success(session, monkeypatch: pytest.MonkeyPatch) ->
     assert order.customer_note == "Leave at door"
 
 
+async def test_create_order_creates_delivery_with_distance(session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Create order persists delivery with distance and duration."""
+    patch_order_repository_add(monkeypatch)
+    customer = await create_user(session)
+    restaurant = await create_restaurant(session)
+    item = await create_menu_item(session, restaurant_id=restaurant.id, price=Decimal("50000"))
+    service = OrderService(session)
+
+    order = await service.create_order(
+        customer_id=customer.id,
+        restaurant_id=restaurant.id,
+        items=[{"menu_item_id": item.id, "quantity": 1, "special_instructions": None, "modifier_ids": []}],
+        delivery_address=_delivery_address(),  # type: ignore[arg-type]
+    )
+
+    from app.repositories.delivery import DeliveryRepository
+    delivery = await DeliveryRepository(session).get_by_order(order.id)
+    assert delivery is not None
+    assert delivery.distance_km is not None
+    assert delivery.estimated_duration_minutes is not None
+
+
 async def test_create_order_restaurant_errors(session, monkeypatch: pytest.MonkeyPatch) -> None:
     """Missing and inactive restaurants are rejected."""
     patch_order_repository_add(monkeypatch)

@@ -65,7 +65,7 @@ class DeliveryService:
         """Automatically dispatch delivery for an order."""
         # Check if delivery already exists
         existing = await self._delivery_repo.get_by_order(order_id)
-        if existing:
+        if existing and existing.status != DeliveryStatus.PENDING_DISPATCH:
             return existing
 
         order = await self._order_repo.get(order_id)
@@ -85,16 +85,22 @@ class DeliveryService:
         customer_name = customer.full_name if customer else None
         customer_mobile = customer.phone.number if customer else None
 
-        # Create delivery
-        delivery = DomainDelivery(
-            order_id=order_id,
-            provider=provider,
-            pickup_address=restaurant.address,
-            dropoff_address=order.delivery_address,
-            fee=order.delivery_fee,
-        )
-
-        saved_delivery = await self._delivery_repo.add(delivery)
+        # Create or update delivery
+        if existing:
+            saved_delivery = existing
+            saved_delivery.provider = provider
+            saved_delivery.pickup_address = restaurant.address
+            saved_delivery.dropoff_address = order.delivery_address
+            saved_delivery.fee = order.delivery_fee
+        else:
+            delivery = DomainDelivery(
+                order_id=order_id,
+                provider=provider,
+                pickup_address=restaurant.address,
+                dropoff_address=order.delivery_address,
+                fee=order.delivery_fee,
+            )
+            saved_delivery = await self._delivery_repo.add(delivery)
 
         # Store the distance-based quote used for this booking.
         quote = await self.get_quote(

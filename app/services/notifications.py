@@ -14,6 +14,7 @@ from app.adapters.notification import get_notification_adapter
 from app.core.time import utc_now
 from app.domain.entities import Delivery, Order
 from app.domain.enums import DeliveryStatus, OrderStatus
+from app.repositories.delivery import DeliveryRepository
 from app.repositories.restaurant import RestaurantRepository
 
 
@@ -113,12 +114,14 @@ class NotificationService:
         restaurant = await self._restaurant_repo.get(order.restaurant_id)
         if restaurant is not None:
             await self._adapter.send_order_status(user_id=restaurant.owner_id, order_id=order.id, status=status)
+            delivery = await DeliveryRepository(self._session).get_by_order(order.id)
+            distance_str = f" ({delivery.distance_km} km)" if delivery and delivery.distance_km is not None else ""
             await self._publish(
                 user_id=restaurant.owner_id,
                 order_id=order.id,
                 event_type="NEW_ORDER",
                 status=status.value,
-                message=f"Đơn hàng mới #{str(order.id)[:8]} cần xác nhận",
+                message=f"Đơn hàng mới #{str(order.id)[:8]} cần xác nhận{distance_str}",
             )
 
     async def notify_order_status(self, order: Order, status: OrderStatus) -> None:

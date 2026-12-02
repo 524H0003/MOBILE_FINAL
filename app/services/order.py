@@ -10,14 +10,16 @@ from typing import TypedDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.entities import Delivery as DomainDelivery
 from app.domain.entities import MenuItem as DomainMenuItem
 from app.domain.entities import Order as DomainOrder
 from app.domain.entities import OrderItem as DomainOrderItem
 from app.domain.entities import Restaurant as DomainRestaurant
-from app.domain.enums import DeliveryProvider, OrderStatus, PaymentStatus, PromotionType
+from app.domain.enums import DeliveryProvider, DeliveryStatus, OrderStatus, PaymentStatus, PromotionType
 from app.domain.modifiers import Modifier as DomainModifier
 from app.domain.value_objects import Address, Money
 from app.orm.models import Modifier as ModifierModel
+from app.repositories.delivery import DeliveryRepository
 from app.repositories.menu_item import MenuItemRepository
 from app.repositories.order import OrderRepository
 from app.repositories.promotion import PromotionRepository
@@ -80,7 +82,13 @@ class OrderService:
                 longitude=_as_optional_float(delivery_address.get("longitude")),
             )
 
-        delivery_fee = await self._calculate_delivery_fee(restaurant, delivery_address, delivery_provider)
+        quote = await self._delivery_service.get_quote(
+            pickup=restaurant.address,
+            dropoff=delivery_address,
+            provider=delivery_provider,
+        )
+        quote_fee = Decimal(str(quote["fee"]))
+        delivery_fee = max(restaurant.delivery_fee.amount, quote_fee)
 
         discount_amount, promotion_id = await self._apply_promotion(
             promotion_code, restaurant_id, customer_id, subtotal
@@ -101,6 +109,19 @@ class OrderService:
         )
 
         saved_order = await self._save_order(order, promotion_id)
+
+        delivery = DomainDelivery(
+            order_id=saved_order.id,
+            provider=delivery_provider,
+            pickup_address=restaurant.address,
+            dropoff_address=delivery_address,
+            distance_km=quote.get("distance_km"),
+            estimated_duration_minutes=quote.get("estimated_duration_minutes"),
+            fee=Money(amount=delivery_fee),
+            status=DeliveryStatus.PENDING_DISPATCH,
+        )
+        await DeliveryRepository(self._session).add(delivery)
+
         await NotificationService(self._session).notify_order_created(saved_order)
         return saved_order
 
