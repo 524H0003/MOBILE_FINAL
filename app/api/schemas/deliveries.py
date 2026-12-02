@@ -77,7 +77,7 @@ class DeliveryResponse(BaseModel):
 
         driver_phone = data.driver_phone
         if driver_phone is not None and not isinstance(driver_phone, str):
-            driver_phone = getattr(driver_phone, "number", str(driver_phone))
+            driver_phone = getattr(driver_phone, "number", None) or str(driver_phone)
 
         return {
             "id": data.id,
@@ -95,7 +95,7 @@ class DeliveryResponse(BaseModel):
             "tracking_url": data.tracking_url,
             "pickup_address": _address(data.pickup_address),
             "dropoff_address": _address(data.dropoff_address),
-            "fee": getattr(data.fee, "amount", data.fee),
+            "fee": data.fee.amount if hasattr(data.fee, "amount") else data.fee,
             "estimated_pickup_at": getattr(data, "estimated_pickup_at", None),
             "estimated_dropoff_at": getattr(data, "estimated_dropoff_at", None),
             "picked_up_at": data.picked_up_at,

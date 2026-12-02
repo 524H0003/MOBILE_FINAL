@@ -23,9 +23,9 @@ def _address_dict(value: object) -> object:
         return value.model_dump()
     if hasattr(value, "address"):
         return {
-            "address": getattr(value, "address", ""),
-            "latitude": getattr(value, "latitude", None),
-            "longitude": getattr(value, "longitude", None),
+            "address": value.address,
+            "latitude": value.latitude,
+            "longitude": value.longitude,
         }
     return value
 
@@ -135,7 +135,6 @@ class RestaurantResponse(BaseModel):
             "address": _address_dict(data.address),
             "phone": data.phone,
             "email": data.email,
-            "cuisine_type": getattr(data, "cuisine_type", None),
             "opening_time": data.opening_time,
             "closing_time": data.closing_time,
             "delivery_radius_km": data.delivery_radius_km,
@@ -179,7 +178,6 @@ class RestaurantSummaryResponse(BaseModel):
         return {
             "id": data.id,
             "name": data.name,
-            "cuisine_type": getattr(data, "cuisine_type", None),
             "status": data.status if data.is_active else RestaurantStatus.SUSPENDED,
             "minimum_order_amount": data.min_order_amount,
             "delivery_fee": data.delivery_fee,

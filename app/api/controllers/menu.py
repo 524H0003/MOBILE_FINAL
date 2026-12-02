@@ -31,8 +31,10 @@ from app.repositories.restaurant import RestaurantRepository
 F = TypeVar("F", bound=Callable[..., Any])
 
 
-def _as_money(value: Any) -> Any:
+def _as_money(value: Any) -> Money | None:
     """Coerce a raw amount (Decimal/int/str/dict) into a Money value object."""
+    if value is None:
+        return None
     if isinstance(value, Money):
         return value
     if isinstance(value, dict):

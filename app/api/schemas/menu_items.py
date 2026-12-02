@@ -93,7 +93,7 @@ class MenuItemResponse(BaseModel):
             "discounted_price": data.original_price,
             "image_url": data.image_url,
             "status": data.status,
-            "is_featured": getattr(data, "is_featured", False),
+            "is_featured": getattr(data, "is_featured", None) or False,
             "preparation_time_minutes": data.preparation_time_minutes,
             "allergens": data.allergens,
             "modifier_groups": data.modifier_groups,

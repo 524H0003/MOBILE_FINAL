@@ -50,8 +50,8 @@ class Settings(BaseSettings):
 
     # AhaMove partner API v3 (https://partner-apistg.ahamove.com/v3 for staging)
     ahamove_base_url: str = "https://partner-apistg.ahamove.com/v3"
-    ahamove_api_key: str = "sk_test_CoxvPLIbfGvnzUhdCp5g3yGQyZH54ht3"
-    ahamove_api_secret: str = "mock_ahamove_secret"
+    ahamove_api_key: str = Field(default="sk_test_CHANGE_ME_IN_PRODUCTION", description="AhaMove API key - MUST be set via environment variable in production")
+    ahamove_api_secret: str = Field(default="mock_ahamove_secret", description="AhaMove API secret - MUST be set via environment variable in production")
     # Mobile number registered with the AhaMove partner account (required to mint a token).
     ahamove_mobile: str = "84900000000"
     # Service id = city code + service group, e.g. SGN-BIKE, SGN-ECO, SGN-TRUCK-500.

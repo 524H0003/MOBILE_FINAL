@@ -23,9 +23,9 @@ def _address_dict(value: object) -> object:
         return value.model_dump()
     if hasattr(value, "address"):
         return {
-            "address": getattr(value, "address", ""),
-            "latitude": getattr(value, "latitude", None),
-            "longitude": getattr(value, "longitude", None),
+            "address": value.address,
+            "latitude": value.latitude,
+            "longitude": value.longitude,
         }
     return value
 
@@ -76,7 +76,7 @@ class OrderItemResponse(BaseModel):
             "id": data.id,
             "menu_item_id": data.menu_item_id,
             "menu_item_name": data.menu_item_name,
-            "unit_price": getattr(data.menu_item_price, "amount", data.menu_item_price),
+            "unit_price": data.menu_item_price.amount if hasattr(data.menu_item_price, "amount") else data.menu_item_price,
             "quantity": data.quantity,
             "subtotal": data.subtotal,
             "special_instructions": data.note,
@@ -161,9 +161,9 @@ class OrderResponse(BaseModel):
             "id": data.id,
             "customer_id": data.customer_id,
             "restaurant_id": data.restaurant_id,
-            "restaurant_name": getattr(data, "restaurant_name", ""),
+            "restaurant_name": getattr(data, "restaurant_name", None) or "",
             "status": data.status,
-            "payment_status": getattr(data, "payment_status", PaymentStatus.PENDING),
+            "payment_status": getattr(data, "payment_status", None) or PaymentStatus.PENDING,
             "items": data.items,
             "subtotal": data.subtotal,
             "discount_amount": data.discount_amount,
@@ -199,9 +199,9 @@ class OrderSummaryResponse(BaseModel):
             return data
         return {
             "id": data.id,
-            "restaurant_name": getattr(data, "restaurant_name", ""),
+            "restaurant_name": getattr(data, "restaurant_name", None) or "",
             "status": data.status,
-            "payment_status": getattr(data, "payment_status", PaymentStatus.PENDING),
+            "payment_status": getattr(data, "payment_status", None) or PaymentStatus.PENDING,
             "total_amount": data.total_amount,
             "created_at": data.created_at,
         }
