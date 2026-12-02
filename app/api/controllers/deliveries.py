@@ -9,6 +9,7 @@ from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
+from app.adapters.delivery import DeliveryProviderError
 from app.api.schemas.deliveries import (
     DeliveryDispatchRequest,
     DeliveryQuoteRequest,
@@ -49,11 +50,19 @@ class DeliveryController(BaseController):  # type: ignore[misc]
 
         pickup = request.pickup
         dropoff = request.dropoff
-        quote = await service.get_quote(
-            pickup=pickup,
-            dropoff=dropoff,
-            provider=request.provider,
-        )
+        try:
+            quote = await service.get_quote(
+                pickup=pickup,
+                dropoff=dropoff,
+                provider=request.provider,
+                dropoff_name=current_user.full_name,
+                dropoff_mobile=current_user.phone.number,
+            )
+        except DeliveryProviderError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Delivery provider error: {exc}",
+            ) from exc
         return DeliveryQuoteResponse.model_validate(quote)
 
     @typed_get("/{order_id}/delivery")
@@ -79,6 +88,11 @@ class DeliveryController(BaseController):  # type: ignore[misc]
         service = DeliveryService(session)
         try:
             delivery = await service.auto_dispatch(order_id, request.provider)
+        except DeliveryProviderError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Delivery provider error: {exc}",
+            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         return DeliveryResponse.model_validate(delivery)

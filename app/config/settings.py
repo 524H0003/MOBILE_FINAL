@@ -46,10 +46,24 @@ class Settings(BaseSettings):
     cors_allow_headers: list[str] = Field(default_factory=lambda: ["*"])
 
     # Delivery Providers (Mock by default; set LIVE to use HTTP adapters)
-    delivery_provider_mode: str = "MOCK"
-    ahamove_api_key: str = "mock_ahamove_key"
+    delivery_provider_mode: str = "LIVE"
+
+    # AhaMove partner API v3 (https://partner-apistg.ahamove.com/v3 for staging)
+    ahamove_base_url: str = "https://partner-apistg.ahamove.com/v3"
+    ahamove_api_key: str = "sk_test_CoxvPLIbfGvnzUhdCp5g3yGQyZH54ht3"
     ahamove_api_secret: str = "mock_ahamove_secret"
-    ahamove_base_url: str = "https://api.ahamove.com/v1"
+    # Mobile number registered with the AhaMove partner account (required to mint a token).
+    ahamove_mobile: str = "84900000000"
+    # Service id = city code + service group, e.g. SGN-BIKE, SGN-ECO, SGN-TRUCK-500.
+    ahamove_service_id: str = "SGN-BIKE"
+    ahamove_payment_method: str = "CASH"
+    ahamove_timeout_seconds: float = 20.0
+    # Contact info sent to AhaMove for the pickup / dropoff path points.
+    ahamove_pickup_name: str = "Nhà hàng"
+    ahamove_pickup_mobile: str = "84900000001"
+    ahamove_dropoff_name: str = "Khách hàng"
+    ahamove_dropoff_mobile: str = "84900000002"
+
     lalamove_api_key: str = "mock_lalamove_key"
     lalamove_api_secret: str = "mock_lalamove_secret"
     lalamove_base_url: str = "https://api.lalamove.com/v2"

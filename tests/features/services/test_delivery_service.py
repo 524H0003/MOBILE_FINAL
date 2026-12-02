@@ -27,9 +27,9 @@ async def test_get_quote_returns_mock_pricing(session) -> None:
     )
 
     assert quote["provider"] == DeliveryProvider.AHAMOVE.value
-    assert quote["fee"] == Decimal("15000")
-    assert quote["distance_km"] == Decimal("0.0")
-    assert quote["estimated_duration_minutes"] == 10
+    assert quote["fee"] == Decimal("30000")
+    assert quote["distance_km"] == Decimal("3.0")
+    assert quote["estimated_duration_minutes"] == 25
 
 
 async def test_auto_dispatch_creates_delivery(session, monkeypatch: pytest.MonkeyPatch) -> None:

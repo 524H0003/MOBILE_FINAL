@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -32,9 +33,9 @@ class OrderItemResponse(BaseModel):
     id: UUID
     menu_item_id: UUID
     menu_item_name: str
-    unit_price: MoneyType
+    unit_price: Decimal
     quantity: int
-    subtotal: MoneyType
+    subtotal: Decimal
     special_instructions: str | None = None
     modifiers: list[ModifierResponse] = Field(default_factory=list)
     allergens: list[str] = Field(default_factory=list)
@@ -93,11 +94,11 @@ class OrderResponse(BaseModel):
     status: OrderStatus
     payment_status: PaymentStatus = PaymentStatus.PENDING
     items: list[OrderItemResponse]
-    subtotal: MoneyType
-    discount_amount: MoneyType
-    delivery_fee: MoneyType
-    total_amount: MoneyType
-    delivery_address: AddressType
+    subtotal: Decimal
+    discount_amount: Decimal
+    delivery_fee: Decimal
+    total_amount: Decimal
+    delivery_address: dict[str, Any]
     delivery_provider: DeliveryProvider = DeliveryProvider.AHAMOVE
     promotion_code: str | None = None
     notes: str | None = None
@@ -142,7 +143,7 @@ class OrderSummaryResponse(BaseModel):
     restaurant_name: str = ""
     status: OrderStatus
     payment_status: PaymentStatus = PaymentStatus.PENDING
-    total_amount: MoneyType
+    total_amount: Decimal
     created_at: datetime
 
     @model_validator(mode="before")

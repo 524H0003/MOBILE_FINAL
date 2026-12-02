@@ -43,12 +43,17 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
 
 
-class UserResponse(UserBase):
+class UserResponse(BaseModel):
     """User response schema."""
 
     model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
+    email: EmailStr
+    phone: str
+    full_name: str
+    role: UserRole
+    is_active: bool
     created_at: datetime
     updated_at: datetime
 
@@ -60,7 +65,7 @@ class UserProfileResponse(BaseModel):
 
     id: UUID
     email: EmailStr
-    phone: PhoneNumberType
+    phone: str
     full_name: str
     role: UserRole
     is_active: bool

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -37,7 +38,7 @@ class PaymentResponse(BaseModel):
     id: UUID
     order_id: UUID
     method: PaymentMethod
-    amount: MoneyType
+    amount: Decimal
     status: PaymentStatus
     transaction_id: str | None = None
     paid_at: datetime | None = None
@@ -72,7 +73,7 @@ class PaymentIntentResponse(BaseModel):
 
     payment_id: UUID
     order_id: UUID
-    amount: MoneyType
+    amount: Decimal
     method: PaymentMethod
     client_secret: str | None = None
     redirect_url: str | None = None

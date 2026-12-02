@@ -34,7 +34,7 @@ class OrderRepository(BaseRepository[DomainOrder, OrderModel]):
                 updated_at=mod.updated_at,
                 group_id=mod.group_id,
                 name=mod.name,
-                price=Money(amount=mod.price),
+                price=mod.price,
             )
             for mod in getattr(model, "modifiers", []) or []
         ]

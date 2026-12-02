@@ -1,7 +1,8 @@
-"""Delivery provider adapters (mock implementations)."""
+"""Delivery provider adapters (mock + live AhaMove v3)."""
 
 from __future__ import annotations
 
+import time
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
@@ -12,6 +13,15 @@ import httpx
 from app.config.settings import get_settings
 from app.domain.enums import DeliveryProvider, DeliveryStatus
 from app.domain.value_objects import Address, haversine_distance
+
+
+class DeliveryProviderError(RuntimeError):
+    """Raised when a delivery provider rejects a request."""
+
+    def __init__(self, message: str, *, status_code: int | None = None, code: str | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +57,8 @@ class DeliveryProviderAdapter(Protocol):
         *,
         pickup: Address,
         dropoff: Address,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> DeliveryQuote:
         """Get delivery quote."""
         ...
@@ -59,6 +71,8 @@ class DeliveryProviderAdapter(Protocol):
         dropoff: Address,
         cod_amount: Decimal | None = None,
         notes: str | None = None,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> DeliveryBooking:
         """Create delivery booking."""
         ...
@@ -75,6 +89,8 @@ class MockDeliveryAdapter:
         *,
         pickup: Address,
         dropoff: Address,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> DeliveryQuote:
         """Get mock delivery quote based on distance."""
         # Calculate distance if both addresses carry coordinates
@@ -120,6 +136,8 @@ class MockDeliveryAdapter:
         dropoff: Address,
         cod_amount: Decimal | None = None,
         notes: str | None = None,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> DeliveryBooking:
         """Create mock delivery booking."""
         return DeliveryBooking(
@@ -133,54 +151,217 @@ class MockDeliveryAdapter:
         )
 
 
-class HttpDeliveryAdapter:
-    """HTTP adapter for real AhaMove/Lalamove APIs."""
+# AhaMove order status -> internal delivery status
+_AHAMOVE_STATUS_MAP: dict[str, DeliveryStatus] = {
+    "IDLE": DeliveryStatus.PENDING_DISPATCH,
+    "ASSIGNING": DeliveryStatus.PENDING_DISPATCH,
+    "ACCEPTED": DeliveryStatus.DRIVER_ASSIGNED,
+    "IN PROCESS": DeliveryStatus.DRIVER_EN_ROUTE_TO_PICKUP,
+    "PICKING": DeliveryStatus.DRIVER_EN_ROUTE_TO_PICKUP,
+    "PICKED": DeliveryStatus.PICKED_UP,
+    "DELIVERING": DeliveryStatus.IN_TRANSIT,
+    "COMPLETED": DeliveryStatus.DELIVERED,
+    "CANCELLED": DeliveryStatus.CANCELLED,
+    "FAILED": DeliveryStatus.FAILED,
+    "RETURNED": DeliveryStatus.FAILED,
+}
 
-    def __init__(self, provider: DeliveryProvider) -> None:
+
+def _ahamove_status(raw: str | None) -> DeliveryStatus:
+    """Map an AhaMove order status onto the internal delivery status."""
+    if not raw:
+        return DeliveryStatus.PENDING_DISPATCH
+    return _AHAMOVE_STATUS_MAP.get(raw.strip().upper(), DeliveryStatus.PENDING_DISPATCH)
+
+
+def _ahamove_mobile(phone: str | None) -> str:
+    """AhaMove expects a bare `84xxxxxxxxx` mobile number."""
+    if not phone:
+        return ""
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if digits.startswith("84"):
+        return digits
+    if digits.startswith("0"):
+        return "84" + digits[1:]
+    return digits
+
+
+class AhamoveDeliveryAdapter:
+    """Live adapter for the AhaMove partner API v3.
+
+    AhaMove requires a two-step auth flow: the partner API key is exchanged for a
+    short-lived user token via ``POST /accounts/token``; every other call is then
+    authenticated with ``Authorization: Bearer <token>``.
+    """
+
+    def __init__(self, provider: DeliveryProvider = DeliveryProvider.AHAMOVE) -> None:
         self.provider = provider
         settings = get_settings()
-        if provider == DeliveryProvider.AHAMOVE:
-            self.base_url = settings.ahamove_base_url
-            self.api_key = settings.ahamove_api_key
-            self.api_secret = settings.ahamove_api_secret
-        else:
-            self.base_url = settings.lalamove_base_url
-            self.api_key = settings.lalamove_api_key
-            self.api_secret = settings.lalamove_api_secret
+        self.base_url = settings.ahamove_base_url.rstrip("/")
+        self.api_key = settings.ahamove_api_key
+        self.mobile = settings.ahamove_mobile
+        self.service_id = settings.ahamove_service_id
+        self.payment_method = settings.ahamove_payment_method
+        self.timeout = settings.ahamove_timeout_seconds
+        self._token: str | None = None
+        self._token_expires_at: float = 0.0
 
-    def _headers(self) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {self.api_key}",
-            "X-API-Secret": self.api_secret,
-            "Content-Type": "application/json",
-        }
+    # ------------------------------------------------------------------ auth
+    async def _get_token(self, client: httpx.AsyncClient, *, force_refresh: bool = False) -> str:
+        """Return a cached AhaMove token, creating a new one when needed."""
+        now = time.monotonic()
+        if not force_refresh and self._token and now < self._token_expires_at:
+            return self._token
 
+        response = await client.post(
+            f"{self.base_url}/accounts/token",
+            json={"mobile": self.mobile, "api_key": self.api_key},
+            headers={"Content-Type": "application/json"},
+        )
+        data = self._parse(response)
+        token = data.get("token")
+        if not token:
+            raise DeliveryProviderError("AhaMove did not return a token", status_code=response.status_code)
+        self._token = str(token)
+        # AhaMove tokens are JWTs valid for ~1 hour; refresh a little early.
+        self._token_expires_at = now + 3000
+        return self._token
+
+    # --------------------------------------------------------------- helpers
     @staticmethod
-    def _coordinates(address: Address) -> dict[str, float]:
-        if address.latitude is None or address.longitude is None:
-            return {}
-        return {"lat": address.latitude, "lng": address.longitude}
+    def _parse(response: httpx.Response) -> dict[str, Any]:
+        """Decode a JSON response, raising a descriptive error on failure."""
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        if response.status_code >= 400:
+            code = None
+            message = f"AhaMove request failed ({response.status_code})"
+            if isinstance(payload, dict):
+                code = payload.get("code") or payload.get("error")
+                message = payload.get("message") or payload.get("detail") or message
+            raise DeliveryProviderError(str(message), status_code=response.status_code, code=code)
+        if not isinstance(payload, dict):
+            raise DeliveryProviderError("AhaMove returned an unexpected payload", status_code=response.status_code)
+        return payload
 
+    def _path_point(
+        self,
+        address: Address,
+        *,
+        name: str,
+        mobile: str,
+        remarks: str | None = None,
+        cod: Decimal | None = None,
+        tracking_number: str | None = None,
+    ) -> dict[str, Any]:
+        """Build one AhaMove `path` entry."""
+        point: dict[str, Any] = {
+            "address": address.full_address(),
+            "name": name or "Khách hàng",
+            "mobile": mobile,
+        }
+        if address.latitude is not None and address.longitude is not None:
+            point["lat"] = address.latitude
+            point["lng"] = address.longitude
+        if remarks:
+            point["remarks"] = remarks
+        if cod is not None and cod > 0:
+            point["cod"] = int(cod)
+        if tracking_number:
+            point["tracking_number"] = tracking_number
+        return point
+
+    def _pickup_point(self, pickup: Address, *, remarks: str | None = None) -> dict[str, Any]:
+        settings = get_settings()
+        return self._path_point(
+            pickup,
+            name=settings.ahamove_pickup_name,
+            mobile=_ahamove_mobile(settings.ahamove_pickup_mobile),
+            remarks=remarks,
+        )
+
+    def _dropoff_point(
+        self,
+        dropoff: Address,
+        *,
+        name: str | None = None,
+        mobile: str | None = None,
+        remarks: str | None = None,
+        cod: Decimal | None = None,
+        tracking_number: str | None = None,
+    ) -> dict[str, Any]:
+        settings = get_settings()
+        return self._path_point(
+            dropoff,
+            name=name or settings.ahamove_dropoff_name,
+            mobile=_ahamove_mobile(mobile or settings.ahamove_dropoff_mobile),
+            remarks=remarks,
+            cod=cod,
+            tracking_number=tracking_number,
+        )
+
+    async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """POST to AhaMove, refreshing the token once on 401."""
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            token = await self._get_token(client)
+            response = await client.post(
+                f"{self.base_url}{path}",
+                json=payload,
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            )
+            if response.status_code == 401:
+                token = await self._get_token(client, force_refresh=True)
+                response = await client.post(
+                    f"{self.base_url}{path}",
+                    json=payload,
+                    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                )
+            return self._parse(response)
+
+    # ------------------------------------------------------------------ API
     async def get_quote(
         self,
         *,
         pickup: Address,
         dropoff: Address,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> DeliveryQuote:
-        """Request a quote from the configured provider endpoint."""
+        """Estimate the delivery fee via ``POST /orders/estimates``."""
         payload = {
-            "pickup": {"address": pickup.full_address(), **self._coordinates(pickup)},
-            "dropoff": {"address": dropoff.full_address(), **self._coordinates(dropoff)},
+            "order_time": 0,
+            "path": [
+                self._pickup_point(pickup),
+                self._dropoff_point(dropoff, name=dropoff_name, mobile=dropoff_mobile),
+            ],
+            "services": [{"_id": self.service_id, "requests": []}],
+            "payment_method": self.payment_method,
         }
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(f"{self.base_url}/quote", json=payload, headers=self._headers())
-            response.raise_for_status()
-            data: dict[str, Any] = response.json()
+        data = await self._post("/orders/estimates", payload)
+
+        # The endpoint returns a list of estimates, one per requested service.
+        estimates = data.get("estimates") if isinstance(data.get("estimates"), list) else data
+        if isinstance(estimates, dict):
+            estimates = [estimates]
+        if not isinstance(estimates, list) or not estimates:
+            raise DeliveryProviderError("AhaMove returned no delivery estimate")
+
+        chosen = next(
+            (item for item in estimates if isinstance(item, dict) and item.get("service_id") == self.service_id),
+            estimates[0],
+        )
+        detail = chosen.get("data") if isinstance(chosen.get("data"), dict) else chosen
+        total_fee = detail.get("total_fee", detail.get("total_price", 0))
+        distance = detail.get("distance", 0)
+        duration_seconds = detail.get("duration", 0)
+
         return DeliveryQuote(
             provider=self.provider,
-            fee=Decimal(str(data["fee"])),
-            distance_km=Decimal(str(data.get("distance_km", 0))),
-            estimated_duration_minutes=int(data.get("estimated_duration_minutes", 0)),
+            fee=Decimal(str(total_fee)).quantize(Decimal("1")),
+            distance_km=Decimal(str(distance)).quantize(Decimal("0.1")),
+            estimated_duration_minutes=max(1, int(round(float(duration_seconds) / 60))),
         )
 
     async def create_booking(
@@ -191,32 +372,51 @@ class HttpDeliveryAdapter:
         dropoff: Address,
         cod_amount: Decimal | None = None,
         notes: str | None = None,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> DeliveryBooking:
-        """Create a delivery booking with the configured provider."""
-        payload = {
-            "order_id": str(order_id),
-            "pickup": {"address": pickup.full_address(), **self._coordinates(pickup)},
-            "dropoff": {"address": dropoff.full_address(), **self._coordinates(dropoff)},
-            "cod_amount": str(cod_amount) if cod_amount is not None else None,
-            "notes": notes,
+        """Create a real AhaMove order via ``POST /orders``."""
+        tracking_number = f"ORD-{order_id.hex[:12].upper()}"
+        payload: dict[str, Any] = {
+            "order_time": 0,
+            "path": [
+                self._pickup_point(pickup, remarks=notes),
+                self._dropoff_point(
+                    dropoff,
+                    name=dropoff_name,
+                    mobile=dropoff_mobile,
+                    remarks=notes,
+                    cod=cod_amount,
+                    tracking_number=tracking_number,
+                ),
+            ],
+            "service_id": self.service_id,
+            "requests": [],
+            "payment_method": self.payment_method,
         }
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(f"{self.base_url}/bookings", json=payload, headers=self._headers())
-            response.raise_for_status()
-            data = response.json()
+        if notes:
+            payload["remarks"] = notes
+
+        data = await self._post("/orders", payload)
+        order_detail = data.get("order") if isinstance(data.get("order"), dict) else {}
+
         return DeliveryBooking(
-            provider_order_id=str(data["provider_order_id"]),
-            status=DeliveryStatus(data.get("status", DeliveryStatus.DRIVER_ASSIGNED.value)),
-            driver_name=data.get("driver_name"),
-            driver_phone=data.get("driver_phone"),
-            driver_vehicle=data.get("driver_vehicle"),
-            driver_license_plate=data.get("driver_license_plate"),
-            tracking_url=data.get("tracking_url"),
+            provider_order_id=str(data.get("order_id") or order_detail.get("_id") or tracking_number),
+            status=_ahamove_status(data.get("status") or order_detail.get("status")),
+            driver_name=order_detail.get("supplier_name"),
+            driver_phone=order_detail.get("supplier_mobile"),
+            driver_vehicle=order_detail.get("supplier_vehicle_type"),
+            driver_license_plate=order_detail.get("supplier_license_plate"),
+            tracking_url=data.get("shared_link"),
         )
 
 
 def get_delivery_adapter(provider: DeliveryProvider) -> DeliveryProviderAdapter:
     """Get delivery provider adapter based on configuration."""
-    if get_settings().delivery_provider_mode.upper() == "LIVE":
-        return HttpDeliveryAdapter(provider)
+    settings = get_settings()
+    if settings.delivery_provider_mode.upper() != "LIVE":
+        return MockDeliveryAdapter(provider)
+    if provider == DeliveryProvider.AHAMOVE:
+        return AhamoveDeliveryAdapter(provider)
+    # Lalamove has no live implementation yet; fall back to the deterministic mock.
     return MockDeliveryAdapter(provider)

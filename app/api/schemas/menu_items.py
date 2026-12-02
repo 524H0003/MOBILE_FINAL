@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -56,7 +57,7 @@ class MenuItemUpdate(BaseModel):
     modifier_groups: list[ModifierGroupCreate] | None = None
 
 
-class MenuItemResponse(MenuItemBase):
+class MenuItemResponse(BaseModel):
     """Menu item response schema."""
 
     model_config = ConfigDict(extra="ignore", from_attributes=True)
@@ -64,6 +65,15 @@ class MenuItemResponse(MenuItemBase):
     id: UUID
     restaurant_id: UUID
     category_id: UUID
+    name: str
+    description: str | None = None
+    price: Decimal
+    discounted_price: Decimal | None = None
+    image_url: str | None = None
+    status: MenuItemStatus
+    is_featured: bool = False
+    preparation_time_minutes: int = 15
+    allergens: list[str] = Field(default_factory=list)
     modifier_groups: list[ModifierGroupResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
@@ -100,8 +110,8 @@ class MenuItemSummaryResponse(BaseModel):
 
     id: UUID
     name: str
-    price: MoneyType
-    discounted_price: MoneyType | None = None
+    price: Decimal
+    discounted_price: Decimal | None = None
     image_url: str | None = None
     status: MenuItemStatus
     preparation_time_minutes: int

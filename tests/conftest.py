@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 import app.orm.models as _orm_models  # noqa: F401  (register models on metadata)
 from app.api.deps.auth import get_current_user
 from app.config.database import get_session
+from app.config.settings import get_settings
 from app.domain.entities import User
 from app.domain.enums import UserRole
 from app.main import app
@@ -43,6 +44,14 @@ async def prepare_database() -> AsyncGenerator[None]:
     yield
     async with test_engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
+
+
+@pytest.fixture(autouse=True)
+def mock_delivery_provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Force the delivery adapters into MOCK mode so tests never hit the network."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "delivery_provider_mode", "MOCK", raising=False)
+    yield
 
 
 @pytest.fixture

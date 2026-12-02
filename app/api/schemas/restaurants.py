@@ -75,13 +75,30 @@ class RestaurantBusyUpdate(BaseModel):
     duration_minutes: Literal[15, 30, 60, 1440] | None = None
 
 
-class RestaurantResponse(RestaurantBase):
+class RestaurantResponse(BaseModel):
     """Restaurant response schema."""
 
     model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     owner_id: UUID
+    name: str
+    description: str | None = None
+    address: dict[str, Any]
+    phone: str
+    email: str | None = None
+    cuisine_type: str | None = None
+    opening_time: time
+    closing_time: time
+    delivery_radius_km: Decimal
+    minimum_order_amount: Decimal
+    delivery_fee: Decimal
+    status: RestaurantStatus
+    busy_until: datetime | None = None
+    weekly_schedule: dict[str, dict[str, object]] = Field(default_factory=dict)
+    custom_schedules: list[dict[str, object]] = Field(default_factory=list)
+    avatar_url: str | None = None
+    cover_url: str | None = None
     rating: Decimal = Field(default=Decimal("0.0"), ge=0, le=5)
     total_reviews: int = Field(default=0, ge=0)
     created_at: datetime
@@ -129,8 +146,8 @@ class RestaurantSummaryResponse(BaseModel):
     name: str
     cuisine_type: str | None = None
     status: RestaurantStatus
-    minimum_order_amount: MoneyType
-    delivery_fee: MoneyType
+    minimum_order_amount: Decimal
+    delivery_fee: Decimal
     rating: Decimal = Field(default=Decimal("0.0"), ge=0, le=5)
     total_reviews: int = Field(default=0, ge=0)
     avatar_url: str | None = None

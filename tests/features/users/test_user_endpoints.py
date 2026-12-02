@@ -34,7 +34,7 @@ async def test_create_user(client) -> None:
         "/v1/user/",
         json={
             "email": "created@example.com",
-            "phone": "0912345678",
+            "phone": "0987654321",
             "password": DEFAULT_PASSWORD,
             "full_name": "Created User",
             "role": "CUSTOMER",
@@ -43,7 +43,7 @@ async def test_create_user(client) -> None:
     )
     assert response.status_code == 200
     assert response.json()["email"] == "created@example.com"
-    assert response.json()["phone"] == "+84912345678"
+    assert response.json()["phone"] == "+84987654321"
 
 
 async def test_update_user(client, session) -> None:

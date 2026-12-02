@@ -45,16 +45,16 @@ class DeliveryResponse(BaseModel):
     provider: DeliveryProvider | None = None
     provider_order_id: str | None = None
     driver_name: str | None = None
-    driver_phone: PhoneNumberType | None = None
+    driver_phone: str | None = None
     driver_vehicle: str | None = None
     driver_license_plate: str | None = None
-    driver_current_location: AddressType | None = None
+    driver_current_location: dict[str, Any] | None = None
     distance_km: Decimal | None = None
     estimated_duration_minutes: int | None = None
     tracking_url: str | None = None
-    pickup_address: AddressType
-    dropoff_address: AddressType
-    fee: MoneyType
+    pickup_address: dict[str, Any]
+    dropoff_address: dict[str, Any]
+    fee: Decimal
     estimated_pickup_at: datetime | None = None
     estimated_dropoff_at: datetime | None = None
     picked_up_at: datetime | None = None
@@ -68,6 +68,18 @@ class DeliveryResponse(BaseModel):
         """Map domain entity field names onto the API schema."""
         if isinstance(data, dict):
             return data
+
+        def _address(value: Any) -> Any:
+            if value is None:
+                return None
+            if hasattr(value, "model_dump"):
+                return value.model_dump()
+            return value
+
+        driver_phone = data.driver_phone
+        if driver_phone is not None and not isinstance(driver_phone, str):
+            driver_phone = getattr(driver_phone, "number", str(driver_phone))
+
         return {
             "id": data.id,
             "order_id": data.order_id,
@@ -75,16 +87,16 @@ class DeliveryResponse(BaseModel):
             "provider": data.provider,
             "provider_order_id": data.provider_order_id,
             "driver_name": data.driver_name,
-            "driver_phone": data.driver_phone,
+            "driver_phone": driver_phone,
             "driver_vehicle": data.driver_vehicle,
             "driver_license_plate": data.driver_license_plate,
             "driver_current_location": getattr(data, "driver_current_location", None),
             "distance_km": data.distance_km,
             "estimated_duration_minutes": data.estimated_duration_minutes,
             "tracking_url": data.tracking_url,
-            "pickup_address": data.pickup_address,
-            "dropoff_address": data.dropoff_address,
-            "fee": data.fee,
+            "pickup_address": _address(data.pickup_address),
+            "dropoff_address": _address(data.dropoff_address),
+            "fee": getattr(data.fee, "amount", data.fee),
             "estimated_pickup_at": getattr(data, "estimated_pickup_at", None),
             "estimated_dropoff_at": getattr(data, "estimated_dropoff_at", None),
             "picked_up_at": data.picked_up_at,

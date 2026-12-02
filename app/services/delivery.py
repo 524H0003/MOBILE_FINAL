@@ -15,6 +15,7 @@ from app.domain.value_objects import Address, PhoneNumber
 from app.repositories.delivery import DeliveryRepository
 from app.repositories.order import OrderRepository
 from app.repositories.restaurant import RestaurantRepository
+from app.repositories.user import UserRepository
 from app.services.notifications import NotificationService
 
 
@@ -26,6 +27,7 @@ class DeliveryService:
         self._delivery_repo = DeliveryRepository(session)
         self._order_repo = OrderRepository(session)
         self._restaurant_repo = RestaurantRepository(session)
+        self._user_repo = UserRepository(session)
 
     async def get_quote(
         self,
@@ -33,6 +35,8 @@ class DeliveryService:
         pickup: Address,
         dropoff: Address,
         provider: DeliveryProvider = DeliveryProvider.AHAMOVE,
+        dropoff_name: str | None = None,
+        dropoff_mobile: str | None = None,
     ) -> dict[str, object]:
         """Get delivery quote from provider."""
         normalized_provider = DeliveryProvider(provider)
@@ -40,6 +44,8 @@ class DeliveryService:
         quote = await adapter.get_quote(
             pickup=pickup,
             dropoff=dropoff,
+            dropoff_name=dropoff_name,
+            dropoff_mobile=dropoff_mobile,
         )
         if quote is None:
             return {
@@ -74,6 +80,11 @@ class DeliveryService:
 
         provider = DeliveryProvider(provider or order.delivery_provider or DeliveryProvider.AHAMOVE)
 
+        # AhaMove requires a contact name + mobile for the dropoff path point.
+        customer = await self._user_repo.get(order.customer_id)
+        customer_name = customer.full_name if customer else None
+        customer_mobile = customer.phone.number if customer else None
+
         # Create delivery
         delivery = DomainDelivery(
             order_id=order_id,
@@ -90,6 +101,8 @@ class DeliveryService:
             pickup=restaurant.address,
             dropoff=order.delivery_address,
             provider=provider,
+            dropoff_name=customer_name,
+            dropoff_mobile=customer_mobile,
         )
         if quote:
             saved_delivery.distance_km = quote["distance_km"]  # type: ignore[assignment]
@@ -103,6 +116,8 @@ class DeliveryService:
             dropoff=order.delivery_address,
             cod_amount=order.total_amount.amount if order.total_amount else None,
             notes=order.customer_note,
+            dropoff_name=customer_name,
+            dropoff_mobile=customer_mobile,
         )
 
         # Update delivery with booking info

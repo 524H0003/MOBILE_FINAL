@@ -67,13 +67,27 @@ class PromotionUpdate(BaseModel):
     applicable_category_ids: list[UUID] | None = None
 
 
-class PromotionResponse(PromotionBase):
+class PromotionResponse(BaseModel):
     """Promotion response schema."""
 
     model_config = ConfigDict(extra="ignore", from_attributes=True)
 
     id: UUID
     restaurant_id: UUID
+    code: str
+    title: str
+    description: str | None = None
+    discount_type: DiscountType
+    discount_value: Decimal
+    minimum_order_amount: Decimal = Decimal("0")
+    maximum_discount_amount: Decimal | None = None
+    start_date: date
+    end_date: date
+    usage_limit: int | None = None
+    user_usage_limit: int = 1
+    status: PromotionStatus = PromotionStatus.ACTIVE
+    applicable_item_ids: list[UUID] = Field(default_factory=list)
+    applicable_category_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 
@@ -97,7 +111,9 @@ class PromotionResponse(PromotionBase):
             "end_date": data.end_at.date(),
             "usage_limit": data.usage_limit,
             "user_usage_limit": data.user_usage_limit,
-            "status": data.status if data.is_active else PromotionStatus.INACTIVE,
+            "status": getattr(data, "status", None) or (
+                PromotionStatus.ACTIVE if data.is_active else PromotionStatus.INACTIVE
+            ),
             "applicable_item_ids": data.applicable_menu_item_ids,
             "applicable_category_ids": data.applicable_category_ids,
             "created_at": data.created_at,

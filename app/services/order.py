@@ -53,7 +53,7 @@ class OrderService:
         customer_id: uuid.UUID,
         restaurant_id: uuid.UUID,
         items: list[OrderItemInput],
-        delivery_address: Address,
+        delivery_address: Address | dict[str, object],
         promotion_code: str | None = None,
         delivery_provider: DeliveryProvider = DeliveryProvider.AHAMOVE,
         notes: str | None = None,
@@ -63,6 +63,13 @@ class OrderService:
         restaurant = await self._validate_restaurant(restaurant_id)
         order_items, subtotal = await self._build_order_items(items)
         self._validate_minimum_order(subtotal, restaurant)
+
+        if not isinstance(delivery_address, Address):
+            delivery_address = Address(
+                address=str(delivery_address.get("address") or ""),
+                latitude=delivery_address.get("latitude"),
+                longitude=delivery_address.get("longitude"),
+            )
 
         delivery_fee = await self._calculate_delivery_fee(restaurant, delivery_address, delivery_provider)
 
@@ -170,7 +177,7 @@ class OrderService:
                         updated_at=mod_model.updated_at,
                         group_id=mod_model.group_id,
                         name=mod_model.name,
-                        price=Money(amount=mod_model.price),
+                        price=mod_model.price,
                     )
                 )
         return modifiers
@@ -261,7 +268,7 @@ class OrderService:
             promotion_id=promotion_id,
             promotion_code=promotion_code,
             delivery_provider=delivery_provider,
-            delivery_address=Address(**delivery_address),
+            delivery_address=delivery_address,
             customer_note=customer_note,
         )
         # Set order_id on items

@@ -34,7 +34,7 @@ def _serialize_phone(value: PhoneNumber) -> str:
 PhoneNumberType = Annotated[
     PhoneNumber,
     BeforeValidator(_validate_phone),
-    PlainSerializer(_serialize_phone, return_type=str, when_used="json"),
+    PlainSerializer(_serialize_phone, return_type=str, when_used="always"),
     WithJsonSchema({"type": "string", "pattern": r"^\+84[35789]\d{8}$"}),
 ]
 
@@ -58,7 +58,7 @@ def _serialize_money(value: Money) -> Decimal:
 MoneyType = Annotated[
     Money,
     BeforeValidator(_validate_money),
-    PlainSerializer(_serialize_money, return_type=Decimal, when_used="json"),
+    PlainSerializer(_serialize_money, return_type=Decimal, when_used="always"),
     WithJsonSchema({"type": "number", "format": "decimal"}),
 ]
 
@@ -74,7 +74,7 @@ def _validate_positive_money(value: Decimal | float | int | str | Money) -> Mone
 PositiveMoneyType = Annotated[
     Money,
     BeforeValidator(_validate_positive_money),
-    PlainSerializer(_serialize_money, return_type=Decimal, when_used="json"),
+    PlainSerializer(_serialize_money, return_type=Decimal, when_used="always"),
     WithJsonSchema({"type": "number", "format": "decimal", "exclusiveMinimum": 0}),
 ]
 
@@ -106,7 +106,7 @@ def _serialize_address(value: Address) -> dict:
 AddressType = Annotated[
     Address,
     BeforeValidator(_validate_address),
-    PlainSerializer(_serialize_address, return_type=dict, when_used="json"),
+    PlainSerializer(_serialize_address, return_type=dict, when_used="always"),
     WithJsonSchema(
         {
             "type": "object",
