@@ -1,12 +1,9 @@
 """Authentication controller."""
 
-from collections.abc import Callable
-from typing import Any, TypeVar, cast
-
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_get, typed_post
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.schemas.auth import (
     LoginRequest,
@@ -16,19 +13,6 @@ from app.api.schemas.auth import (
 )
 from app.api.schemas.users import UserProfileResponse
 from app.services.auth import AuthService
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
 
 class AuthController(BaseController):  # type: ignore[misc]
     """Authentication endpoints."""

@@ -1,13 +1,12 @@
 """Menu controller (categories, menu items, promotions)."""
 
-from collections.abc import Callable
 from datetime import datetime, time
-from typing import Any, TypeVar, cast
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
+from app.api.controllers._typed import typed_delete, typed_get, typed_patch, typed_post
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
@@ -28,11 +27,9 @@ from app.repositories.menu_item import MenuItemRepository
 from app.repositories.promotion import PromotionRepository
 from app.repositories.restaurant import RestaurantRepository
 
-F = TypeVar("F", bound=Callable[..., Any])
 
-
-def _as_money(value: Any) -> Money | None:
-    """Coerce a raw amount (Decimal/int/str/dict) into a Money value object."""
+def _as_money(value: Any) -> Any:
+    """Coerce a raw amount (Decimal/int/str/dict/None) into a Money value object."""
     if value is None:
         return None
     if isinstance(value, Money):
@@ -40,26 +37,6 @@ def _as_money(value: Any) -> Money | None:
     if isinstance(value, dict):
         return Money(**value)
     return Money(amount=value)
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
-
-def typed_patch(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.patch."""
-    return cast(Callable[[F], F], controller.patch(path))
-
-
-def typed_delete(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.delete."""
-    return cast(Callable[[F], F], controller.delete(path))
 
 
 async def _ensure_restaurant_owner(session: DbSession, restaurant_id: UUID, current_user: Any) -> None:

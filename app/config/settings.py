@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     cors_allow_headers: list[str] = Field(default_factory=lambda: ["*"])
 
     # Delivery Providers (Mock by default; set LIVE to use HTTP adapters)
-    delivery_provider_mode: str = "LIVE"
+    delivery_provider_mode: str = "MOCK"
 
     # AhaMove partner API v3 (https://partner-apistg.ahamove.com/v3 for staging)
     ahamove_base_url: str = "https://partner-apistg.ahamove.com/v3"

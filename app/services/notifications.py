@@ -32,7 +32,11 @@ class NotificationEvent(BaseModel):
 
 
 class NotificationHub:
-    """Fan-out hub for server-sent notification events."""
+    """Fan-out hub for server-sent notification events.
+
+    shortcut: in-memory fan-out only works for a single process. Move to Redis
+    pub/sub before running more than one worker.
+    """
 
     def __init__(self) -> None:
         self._subscribers: dict[uuid.UUID, set[asyncio.Queue[NotificationEvent]]] = defaultdict(set)

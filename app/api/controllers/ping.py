@@ -1,24 +1,15 @@
 """Ping controller for testing fastapi-controller integration."""
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any
 
-from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_get
 
 if TYPE_CHECKING:
     from fastapi_controller.controller_utils import ControllerBase as ControllerBaseType
 else:
     ControllerBaseType = object
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
 
 class PingController(BaseController):  # type: ignore[misc]
     """Simple ping controller."""

@@ -124,9 +124,7 @@ class DeliveryService:
         saved_delivery.provider_order_id = booking.provider_order_id
         saved_delivery.status = DeliveryStatus(booking.status)
         saved_delivery.driver_name = booking.driver_name
-        saved_delivery.driver_phone = (
-            PhoneNumber(number=PhoneNumber.normalize(booking.driver_phone)) if booking.driver_phone else None
-        )
+        saved_delivery.driver_phone = PhoneNumber.parse(booking.driver_phone) if booking.driver_phone else None
         saved_delivery.driver_vehicle = booking.driver_vehicle
         saved_delivery.driver_license_plate = booking.driver_license_plate
         saved_delivery.tracking_url = booking.tracking_url
@@ -179,7 +177,7 @@ class DeliveryService:
         if driver_name:
             delivery.driver_name = driver_name
         if driver_phone:
-            delivery.driver_phone = PhoneNumber(number=PhoneNumber.normalize(driver_phone))
+            delivery.driver_phone = PhoneNumber.parse(driver_phone)
         if driver_vehicle:
             delivery.driver_vehicle = driver_vehicle
         if driver_license_plate:

@@ -1,12 +1,11 @@
 """Order controller."""
 
-from collections.abc import Callable
-from typing import Any, TypeVar, cast
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
+from app.api.controllers._typed import typed_get, typed_patch, typed_post
 from app.api.controllers.base import BaseController
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
@@ -22,14 +21,11 @@ from app.repositories.payment import PaymentRepository
 from app.repositories.restaurant import RestaurantRepository
 from app.services.order import OrderItemInput, OrderService
 
-F = TypeVar("F", bound=Callable[..., Any])
-
 
 async def _order_response_context(session: DbSession, order: Any) -> tuple[str, PaymentStatus]:
-    restaurant_repo = RestaurantRepository(session)
-    payment_repo = PaymentRepository(session)
-    restaurant = await restaurant_repo.get(order.restaurant_id)
-    payment = await payment_repo.get_by_order(order.id)
+    """Fetch the joined restaurant name and payment status for an order."""
+    restaurant = await RestaurantRepository(session).get(order.restaurant_id)
+    payment = await PaymentRepository(session).get_by_order(order.id)
     return (
         restaurant.name if restaurant else "",
         payment.status if payment else PaymentStatus.PENDING,
@@ -74,21 +70,6 @@ def _order_summary(order: Any, restaurant_name: str, payment_status: PaymentStat
             "created_at": order.created_at,
         }
     )
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
-
-def typed_patch(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.patch."""
-    return cast(Callable[[F], F], controller.patch(path))
 
 
 class OrderController(BaseController):  # type: ignore[misc]

@@ -52,7 +52,7 @@ class AuthService:
         # Create user
         user = DomainUser(
             email=email,
-            phone=PhoneNumber(number=PhoneNumber.normalize(phone)),
+            phone=PhoneNumber.parse(phone),
             full_name=full_name,
             password_hash=hash_password(password),
             role=role,

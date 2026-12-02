@@ -131,6 +131,11 @@ class PhoneNumber(ValueObject):
             return phone
         return "+84" + phone
 
+    @classmethod
+    def parse(cls, phone: str | PhoneNumber) -> PhoneNumber:
+        """Normalize then build, accepting a raw string or an existing value."""
+        return cls(number=cls.normalize(phone))
+
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Calculate approximate distance in kilometers using the Haversine formula."""

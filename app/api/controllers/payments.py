@@ -1,29 +1,14 @@
 """Payment controller."""
 
-from collections.abc import Callable
-from typing import Any, TypeVar, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_get, typed_post
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.schemas.payments import PaymentMethodSelection, PaymentResponse
 from app.services.payment import PaymentService
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
 
 class PaymentController(BaseController):  # type: ignore[misc]
     """Payment endpoints."""

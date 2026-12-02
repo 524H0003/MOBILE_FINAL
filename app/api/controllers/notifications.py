@@ -1,24 +1,15 @@
 """Notification streaming endpoints."""
 
 import asyncio
-from collections.abc import AsyncGenerator, Callable
-from typing import Any, TypeVar, cast
+from collections.abc import AsyncGenerator
 
 from fastapi import HTTPException, status
 from fastapi.responses import StreamingResponse
-from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_get
 from app.api.deps.auth import CurrentUser
 from app.services.notifications import NotificationEvent, get_notification_hub
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
 
 class NotificationController(BaseController):  # type: ignore[misc]
     """Real-time notification endpoints."""

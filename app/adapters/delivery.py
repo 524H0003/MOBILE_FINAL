@@ -203,6 +203,10 @@ class AhamoveDeliveryAdapter:
         self.service_id = settings.ahamove_service_id
         self.payment_method = settings.ahamove_payment_method
         self.timeout = settings.ahamove_timeout_seconds
+        self._pickup_name = settings.ahamove_pickup_name
+        self._pickup_mobile = _ahamove_mobile(settings.ahamove_pickup_mobile)
+        self._dropoff_name = settings.ahamove_dropoff_name
+        self._dropoff_mobile = _ahamove_mobile(settings.ahamove_dropoff_mobile)
         self._token: str | None = None
         self._token_expires_at: float = 0.0
 
@@ -250,17 +254,17 @@ class AhamoveDeliveryAdapter:
         self,
         address: Address,
         *,
-        name: str,
-        mobile: str,
+        name: str | None = None,
+        mobile: str | None = None,
         remarks: str | None = None,
         cod: Decimal | None = None,
         tracking_number: str | None = None,
     ) -> dict[str, Any]:
-        """Build one AhaMove `path` entry."""
+        """Build one AhaMove ``path`` entry, defaulting to the dropoff contact."""
         point: dict[str, Any] = {
             "address": address.full_address(),
-            "name": name or "Khách hàng",
-            "mobile": mobile,
+            "name": name or self._dropoff_name or "Khách hàng",
+            "mobile": _ahamove_mobile(mobile or self._dropoff_mobile),
         }
         if address.latitude is not None and address.longitude is not None:
             point["lat"] = address.latitude
@@ -274,11 +278,10 @@ class AhamoveDeliveryAdapter:
         return point
 
     def _pickup_point(self, pickup: Address, *, remarks: str | None = None) -> dict[str, Any]:
-        settings = get_settings()
         return self._path_point(
             pickup,
-            name=settings.ahamove_pickup_name,
-            mobile=_ahamove_mobile(settings.ahamove_pickup_mobile),
+            name=self._pickup_name,
+            mobile=self._pickup_mobile,
             remarks=remarks,
         )
 
@@ -292,11 +295,10 @@ class AhamoveDeliveryAdapter:
         cod: Decimal | None = None,
         tracking_number: str | None = None,
     ) -> dict[str, Any]:
-        settings = get_settings()
         return self._path_point(
             dropoff,
-            name=name or settings.ahamove_dropoff_name,
-            mobile=_ahamove_mobile(mobile or settings.ahamove_dropoff_mobile),
+            name=name,
+            mobile=mobile,
             remarks=remarks,
             cod=cod,
             tracking_number=tracking_number,

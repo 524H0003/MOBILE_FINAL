@@ -1,13 +1,12 @@
 """User controller."""
 
-from collections.abc import Callable
-from typing import Any, TypeVar, cast
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_get, typed_patch, typed_post
 from app.api.deps.auth import DbSession, require_roles
 from app.api.deps.pagination import PaginationDep
 from app.api.schemas.auth import ChangePasswordRequest
@@ -16,24 +15,6 @@ from app.api.schemas.users import UserCreate, UserResponse, UserUpdate
 from app.domain.enums import UserRole
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
-
-def typed_patch(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.patch."""
-    return cast(Callable[[F], F], controller.patch(path))
-
 
 class UserController(BaseController):  # type: ignore[misc]
     """User management endpoints."""

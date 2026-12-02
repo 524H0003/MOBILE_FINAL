@@ -1,14 +1,12 @@
 """Delivery controller."""
 
-from collections.abc import Callable
-from typing import Any, TypeVar, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
 from app.adapters.delivery import DeliveryProviderError
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_get, typed_patch, typed_post
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.schemas.deliveries import (
     DeliveryDispatchRequest,
@@ -19,24 +17,6 @@ from app.api.schemas.deliveries import (
 )
 from app.domain.enums import UserRole
 from app.services.delivery import DeliveryService
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
-
-def typed_patch(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.patch."""
-    return cast(Callable[[F], F], controller.patch(path))
-
 
 class DeliveryController(BaseController):  # type: ignore[misc]
     """Delivery endpoints."""

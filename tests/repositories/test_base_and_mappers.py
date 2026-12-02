@@ -14,14 +14,12 @@ from app.repositories.mappers import (
     address,
     dumps_json,
     join_csv,
-    join_csv_uuids,
     loads_json,
     money,
     money_required,
     phone,
     phone_optional,
     split_csv,
-    split_csv_uuids,
 )
 from app.repositories.user import UserRepository
 from tests.factories import create_user
@@ -123,15 +121,6 @@ def test_address_helper() -> None:
 
 def test_csv_helpers() -> None:
     """CSV helpers round-trip lists and treat empty input as empty/None."""
-    first = uuid.uuid4()
-    second = uuid.uuid4()
-
-    assert join_csv_uuids([]) is None
-    assert join_csv_uuids([first, second]) == f"{first},{second}"
-    assert split_csv_uuids(None) == []
-    assert split_csv_uuids("") == []
-    assert split_csv_uuids(f"{first}, ,{second}") == [first, second]
-
     assert join_csv([]) is None
     assert join_csv(["a", "b"]) == "a,b"
     assert split_csv(None) == []

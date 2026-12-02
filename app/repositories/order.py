@@ -130,7 +130,6 @@ class OrderRepository(BaseRepository[DomainOrder, OrderModel]):
         """Add order and eagerly load its items with modifiers."""
         model = self._to_model(entity)
         self._session.add(model)
-        await self._session.flush()
 
         # Persist order item modifiers to junction table
         for item in entity.items:

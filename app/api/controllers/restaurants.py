@@ -1,14 +1,12 @@
 """Restaurant controller."""
 
-from collections.abc import Callable
 from datetime import timedelta
-from typing import Any, TypeVar, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from fastapi_controller import controller
 
 from app.api.controllers.base import BaseController
+from app.api.controllers._typed import typed_delete, typed_get, typed_patch, typed_post
 from app.api.deps.auth import CurrentUser, DbSession
 from app.api.deps.pagination import PaginationDep
 from app.api.schemas.common import Page
@@ -23,29 +21,6 @@ from app.core.time import utc_now
 from app.domain.entities import Restaurant as DomainRestaurant
 from app.domain.enums import UserRole
 from app.repositories.restaurant import RestaurantRepository
-
-F = TypeVar("F", bound=Callable[..., Any])
-
-
-def typed_get(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.get."""
-    return cast(Callable[[F], F], controller.get(path))
-
-
-def typed_post(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.post."""
-    return cast(Callable[[F], F], controller.post(path))
-
-
-def typed_patch(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.patch."""
-    return cast(Callable[[F], F], controller.patch(path))
-
-
-def typed_delete(path: str) -> Callable[[F], F]:
-    """Typed wrapper for controller.delete."""
-    return cast(Callable[[F], F], controller.delete(path))
-
 
 class RestaurantController(BaseController):  # type: ignore[misc]
     """Restaurant endpoints."""

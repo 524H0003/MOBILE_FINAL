@@ -23,7 +23,7 @@ def _validate_phone(value: str | PhoneNumber) -> PhoneNumber:
     """Parse and validate phone number from string or PhoneNumber."""
     if isinstance(value, PhoneNumber):
         return value
-    return PhoneNumber(number=PhoneNumber.normalize(value))
+    return PhoneNumber.parse(value)
 
 
 def _serialize_phone(value: PhoneNumber) -> str:

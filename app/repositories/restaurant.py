@@ -14,9 +14,7 @@ from app.orm.models import Review as ReviewModel
 from app.repositories.base import BaseRepository
 from app.repositories.mappers import (
     dumps_json,
-    dumps_json_schedule,
-    loads_json_dict,
-    loads_json_schedule,
+    loads_json,
     money_required,
     phone,
 )
@@ -51,8 +49,8 @@ class RestaurantRepository(BaseRepository[DomainRestaurant, RestaurantModel]):
             total_reviews=model.total_reviews,
             status=model.status,
             busy_until=model.busy_until,
-            weekly_schedule=loads_json_schedule(model.weekly_schedule),
-            custom_schedules=list(loads_json_dict(model.custom_schedules).get("items", []) or []),  # type: ignore[arg-type]
+            weekly_schedule=loads_json(model.weekly_schedule),
+            custom_schedules=list(loads_json(model.custom_schedules).get("items", []) or []),
         )
 
     def _to_model(self, entity: DomainRestaurant) -> RestaurantModel:
@@ -78,7 +76,7 @@ class RestaurantRepository(BaseRepository[DomainRestaurant, RestaurantModel]):
             total_reviews=entity.total_reviews,
             status=entity.status,
             busy_until=entity.busy_until,
-            weekly_schedule=dumps_json_schedule(entity.weekly_schedule),
+            weekly_schedule=dumps_json(entity.weekly_schedule),
             custom_schedules=dumps_json({"items": entity.custom_schedules} if entity.custom_schedules else None),
         )
 

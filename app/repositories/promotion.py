@@ -12,7 +12,17 @@ from app.core.time import utc_now
 from app.domain.entities import Promotion as DomainPromotion
 from app.orm.models import Promotion as PromotionModel
 from app.repositories.base import BaseRepository
-from app.repositories.mappers import join_csv_uuids, money, split_csv_uuids
+from app.repositories.mappers import join_csv, money, split_csv
+
+
+def _split_uuids(value: str | None) -> list[uuid.UUID]:
+    """Parse comma-separated UUID string."""
+    return [uuid.UUID(part) for part in split_csv(value)]
+
+
+def _join_uuids(values: list[uuid.UUID]) -> str | None:
+    """Serialize UUID list to CSV string."""
+    return join_csv([str(v) for v in values])
 
 
 class PromotionRepository(BaseRepository[DomainPromotion, PromotionModel]):
@@ -39,8 +49,8 @@ class PromotionRepository(BaseRepository[DomainPromotion, PromotionModel]):
             start_at=model.start_at,
             end_at=model.end_at,
             is_active=model.is_active,
-            applicable_menu_item_ids=split_csv_uuids(model.applicable_menu_item_ids),
-            applicable_category_ids=split_csv_uuids(model.applicable_category_ids),
+            applicable_menu_item_ids=_split_uuids(model.applicable_menu_item_ids),
+            applicable_category_ids=_split_uuids(model.applicable_category_ids),
         )
 
     def _to_model(self, entity: DomainPromotion) -> PromotionModel:
@@ -61,8 +71,8 @@ class PromotionRepository(BaseRepository[DomainPromotion, PromotionModel]):
             start_at=entity.start_at,
             end_at=entity.end_at,
             is_active=entity.is_active,
-            applicable_menu_item_ids=join_csv_uuids(entity.applicable_menu_item_ids),
-            applicable_category_ids=join_csv_uuids(entity.applicable_category_ids),
+            applicable_menu_item_ids=_join_uuids(entity.applicable_menu_item_ids),
+            applicable_category_ids=_join_uuids(entity.applicable_category_ids),
         )
 
     async def get_by_restaurant(
