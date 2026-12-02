@@ -11,7 +11,7 @@ from app.domain.entities import Delivery as DomainDelivery
 from app.domain.enums import DeliveryStatus
 from app.orm.models import Delivery as DeliveryModel
 from app.repositories.base import BaseRepository
-from app.repositories.mappers import address, coordinates, money_required, phone_optional
+from app.repositories.mappers import money_required, phone_optional
 
 
 class DeliveryRepository(BaseRepository[DomainDelivery, DeliveryModel]):
@@ -33,19 +33,8 @@ class DeliveryRepository(BaseRepository[DomainDelivery, DeliveryModel]):
             driver_phone=phone_optional(model.driver_phone),
             driver_vehicle=model.driver_vehicle,
             driver_license_plate=model.driver_license_plate,
-            driver_current_location=coordinates(model.driver_current_latitude, model.driver_current_longitude),
-            pickup_address=address(
-                address=model.pickup_address,
-                latitude=model.pickup_latitude,
-                longitude=model.pickup_longitude,
-            ),
-            pickup_coordinates=coordinates(model.pickup_latitude, model.pickup_longitude),
-            dropoff_address=address(
-                address=model.dropoff_address,
-                latitude=model.dropoff_latitude,
-                longitude=model.dropoff_longitude,
-            ),
-            dropoff_coordinates=coordinates(model.dropoff_latitude, model.dropoff_longitude),
+            pickup_address=model.pickup_address,
+            dropoff_address=model.dropoff_address,
             distance_km=model.distance_km,
             estimated_duration_minutes=model.estimated_duration_minutes,
             fee=money_required(model.fee),
@@ -70,18 +59,8 @@ class DeliveryRepository(BaseRepository[DomainDelivery, DeliveryModel]):
             driver_phone=entity.driver_phone.number if entity.driver_phone else None,
             driver_vehicle=entity.driver_vehicle,
             driver_license_plate=entity.driver_license_plate,
-            driver_current_latitude=(
-                entity.driver_current_location.latitude if entity.driver_current_location else None
-            ),
-            driver_current_longitude=(
-                entity.driver_current_location.longitude if entity.driver_current_location else None
-            ),
-            pickup_address=entity.pickup_address.address,
-            pickup_latitude=entity.pickup_address.latitude,
-            pickup_longitude=entity.pickup_address.longitude,
-            dropoff_address=entity.dropoff_address.address,
-            dropoff_latitude=entity.dropoff_address.latitude,
-            dropoff_longitude=entity.dropoff_address.longitude,
+            pickup_address=entity.pickup_address,
+            dropoff_address=entity.dropoff_address,
             distance_km=entity.distance_km,
             estimated_duration_minutes=entity.estimated_duration_minutes,
             fee=entity.fee.amount,

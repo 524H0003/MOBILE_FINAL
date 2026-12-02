@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 
 import pytest
 
 from app.domain.enums import OrderStatus
+from app.repositories.restaurant import RestaurantRepository
 from app.services.review import ReviewService
 from tests.factories import create_order, create_restaurant, create_review, create_user
 from tests.helpers import patch_order_repository_add
@@ -89,3 +91,26 @@ async def test_review_lookup_helpers(session, monkeypatch: pytest.MonkeyPatch) -
     assert [entry.id for entry in by_restaurant] == [review.id]
     assert by_order is not None and by_order.id == review.id
     assert await service.get_order_review(uuid.uuid4()) is None
+
+
+async def test_create_review_updates_restaurant_rating(session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Creating a review recalculates the restaurant aggregate rating."""
+    patch_order_repository_add(monkeypatch)
+    restaurant = await create_restaurant(session)
+    service = ReviewService(session)
+
+    ratings = [5, 4, 3]
+    for rating in ratings:
+        customer = await create_user(session)
+        order = await create_order(
+            session,
+            customer_id=customer.id,
+            restaurant_id=restaurant.id,
+            status=OrderStatus.DELIVERED,
+        )
+        await service.create_review(order_id=order.id, customer_id=customer.id, rating=rating)
+
+    updated = await RestaurantRepository(session).get(restaurant.id)
+    assert updated is not None
+    assert updated.total_reviews == 3
+    assert updated.rating == Decimal("4.0")

@@ -11,7 +11,7 @@ from app.adapters.delivery import get_delivery_adapter
 from app.core.time import utc_now
 from app.domain.entities import Delivery as DomainDelivery
 from app.domain.enums import DeliveryProvider, DeliveryStatus, OrderStatus
-from app.domain.value_objects import Address, Coordinates, PhoneNumber
+from app.domain.value_objects import Address, PhoneNumber
 from app.repositories.delivery import DeliveryRepository
 from app.repositories.order import OrderRepository
 from app.repositories.restaurant import RestaurantRepository
@@ -33,8 +33,6 @@ class DeliveryService:
         pickup: Address,
         dropoff: Address,
         provider: DeliveryProvider = DeliveryProvider.AHAMOVE,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
     ) -> dict[str, object]:
         """Get delivery quote from provider."""
         normalized_provider = DeliveryProvider(provider)
@@ -42,8 +40,6 @@ class DeliveryService:
         quote = await adapter.get_quote(
             pickup=pickup,
             dropoff=dropoff,
-            pickup_coordinates=pickup_coordinates,
-            dropoff_coordinates=dropoff_coordinates,
         )
         if quote is None:
             return {
@@ -83,16 +79,7 @@ class DeliveryService:
             order_id=order_id,
             provider=provider,
             pickup_address=restaurant.address,
-            pickup_coordinates=(
-                Coordinates(
-                    latitude=restaurant.address.latitude,
-                    longitude=restaurant.address.longitude,
-                )
-                if restaurant.address.latitude is not None and restaurant.address.longitude is not None
-                else None
-            ),
             dropoff_address=order.delivery_address,
-            dropoff_coordinates=order.delivery_coordinates,
             fee=order.delivery_fee,
         )
 
@@ -103,8 +90,6 @@ class DeliveryService:
             pickup=restaurant.address,
             dropoff=order.delivery_address,
             provider=provider,
-            pickup_coordinates=delivery.pickup_coordinates,
-            dropoff_coordinates=order.delivery_coordinates,
         )
         if quote:
             saved_delivery.distance_km = quote["distance_km"]  # type: ignore[assignment]
@@ -116,8 +101,6 @@ class DeliveryService:
             order_id=order_id,
             pickup=restaurant.address,
             dropoff=order.delivery_address,
-            pickup_coordinates=delivery.pickup_coordinates,
-            dropoff_coordinates=order.delivery_coordinates,
             cod_amount=order.total_amount.amount if order.total_amount else None,
             notes=order.customer_note,
         )

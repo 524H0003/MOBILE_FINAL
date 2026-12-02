@@ -6,22 +6,19 @@ combining Pydantic validation/serialization with SQLAlchemy persistence.
 
 from __future__ import annotations
 
-import json
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Any
+from decimal import Decimal
+from typing import Annotated
 
 from pydantic import BeforeValidator, PlainSerializer, WithJsonSchema
-from pydantic_core import core_schema
-from sqlalchemy import String, Numeric, Text, TypeDecorator
+from sqlalchemy import Numeric, String, TypeDecorator
 from sqlalchemy.dialects.postgresql import JSONB
-from typing_extensions import Annotated
 
-from app.domain.value_objects import Address, Coordinates, Money, PhoneNumber
-
+from app.domain.value_objects import Address, Money, PhoneNumber
 
 # =============================================================================
 # Pydantic Annotated Types (for API schemas and domain entities)
 # =============================================================================
+
 
 def _validate_phone(value: str | PhoneNumber) -> PhoneNumber:
     """Parse and validate phone number from string or PhoneNumber."""
@@ -109,49 +106,16 @@ AddressType = Annotated[
     Address,
     BeforeValidator(_validate_address),
     PlainSerializer(_serialize_address, return_type=dict, when_used="json"),
-    WithJsonSchema({
-        "type": "object",
-        "properties": {
-            "address": {"type": "string"},
-            "latitude": {"type": "number", "format": "float"},
-            "longitude": {"type": "number", "format": "float"},
-        },
-    }),
-]
-
-
-def _validate_coordinates(value: dict | Coordinates) -> Coordinates:
-    """Parse and validate coordinates from dict or Coordinates."""
-    if isinstance(value, Coordinates):
-        return value
-    if isinstance(value, dict):
-        return Coordinates(
-            latitude=value["latitude"],
-            longitude=value["longitude"],
-        )
-    raise ValueError(f"Cannot parse coordinates from {type(value)}")
-
-
-def _serialize_coordinates(value: Coordinates) -> dict:
-    """Serialize Coordinates to dict for JSON/API."""
-    return {
-        "latitude": value.latitude,
-        "longitude": value.longitude,
-    }
-
-
-CoordinatesType = Annotated[
-    Coordinates,
-    BeforeValidator(_validate_coordinates),
-    PlainSerializer(_serialize_coordinates, return_type=dict, when_used="json"),
-    WithJsonSchema({
-        "type": "object",
-        "properties": {
-            "latitude": {"type": "number", "format": "float", "minimum": -90, "maximum": 90},
-            "longitude": {"type": "number", "format": "float", "minimum": -180, "maximum": 180},
-        },
-        "required": ["latitude", "longitude"],
-    }),
+    WithJsonSchema(
+        {
+            "type": "object",
+            "properties": {
+                "address": {"type": "string"},
+                "latitude": {"type": "number", "format": "float"},
+                "longitude": {"type": "number", "format": "float"},
+            },
+        }
+    ),
 ]
 
 
@@ -159,9 +123,10 @@ CoordinatesType = Annotated[
 # SQLAlchemy TypeDecorators (for ORM persistence)
 # =============================================================================
 
+
 class PhoneNumberTypeDecorator(TypeDecorator):
     """SQLAlchemy TypeDecorator for PhoneNumber value object."""
-    
+
     impl = String(20)
     cache_ok = True
 
@@ -182,7 +147,7 @@ class PhoneNumberTypeDecorator(TypeDecorator):
 
 class MoneyTypeDecorator(TypeDecorator):
     """SQLAlchemy TypeDecorator for Money value object."""
-    
+
     impl = Numeric(12, 2)
     cache_ok = True
 
@@ -203,7 +168,7 @@ class MoneyTypeDecorator(TypeDecorator):
 
 class AddressTypeDecorator(TypeDecorator):
     """SQLAlchemy TypeDecorator for Address value object (stored as JSON)."""
-    
+
     impl = JSONB
     cache_ok = True
 
@@ -230,46 +195,15 @@ class AddressTypeDecorator(TypeDecorator):
         )
 
 
-class CoordinatesTypeDecorator(TypeDecorator):
-    """SQLAlchemy TypeDecorator for Coordinates value object (stored as JSON)."""
-    
-    impl = JSONB
-    cache_ok = True
-
-    def process_bind_param(self, value: Coordinates | None, dialect) -> dict | None:
-        """Convert Coordinates to dict for database storage."""
-        if value is None:
-            return None
-        if isinstance(value, Coordinates):
-            return {
-                "latitude": value.latitude,
-                "longitude": value.longitude,
-            }
-        return value
-
-    def process_result_value(self, value: dict | None, dialect) -> Coordinates | None:
-        """Convert dict from database to Coordinates."""
-        if value is None:
-            return None
-        return Coordinates(
-            latitude=value["latitude"],
-            longitude=value["longitude"],
-        )
-
-
 # =============================================================================
 # Export all types for easy importing
 # =============================================================================
 
 __all__ = [
-    # Pydantic Annotated types
-    "PhoneNumberType",
-    "MoneyType",
     "AddressType",
-    "CoordinatesType",
-    # SQLAlchemy TypeDecorators
-    "PhoneNumberTypeDecorator",
-    "MoneyTypeDecorator",
     "AddressTypeDecorator",
-    "CoordinatesTypeDecorator",
+    "MoneyType",
+    "MoneyTypeDecorator",
+    "PhoneNumberType",
+    "PhoneNumberTypeDecorator",
 ]

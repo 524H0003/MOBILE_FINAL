@@ -33,7 +33,7 @@ from app.domain.enums import (
     RestaurantStatus,
     UserRole,
 )
-from app.domain.value_objects import Address, Coordinates, Money, PhoneNumber
+from app.domain.value_objects import Address, Money, PhoneNumber
 from app.repositories.category import CategoryRepository
 from app.repositories.delivery import DeliveryRepository
 from app.repositories.menu_item import MenuItemRepository
@@ -278,7 +278,6 @@ async def create_order(
         promotion_id=promotion_id,
         promotion_code=promotion_code,
         delivery_address=delivery_address or address(),
-        delivery_coordinates=Coordinates(latitude=10.0, longitude=106.0),
         delivery_provider=delivery_provider,
         customer_note=customer_note,
     )
@@ -338,7 +337,6 @@ async def create_delivery(
         status=status,
         pickup_address=address(address="Restaurant Street"),
         dropoff_address=order.delivery_address,
-        dropoff_coordinates=order.delivery_coordinates,
         fee=order.delivery_fee,
         driver_phone=PhoneNumber(number=PhoneNumber.normalize(driver_phone)) if driver_phone else None,
         tracking_url=tracking_url,

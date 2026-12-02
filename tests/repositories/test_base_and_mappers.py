@@ -9,10 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import User
 from app.domain.enums import UserRole
-from app.domain.value_objects import Coordinates, Money, PhoneNumber
+from app.domain.value_objects import Money, PhoneNumber
 from app.repositories.mappers import (
     address,
-    coordinates,
     dumps_json,
     join_csv,
     join_csv_uuids,
@@ -110,8 +109,8 @@ def test_phone_helpers() -> None:
     assert optional_phone.number == "+84912345678"
 
 
-def test_address_and_coordinates_helpers() -> None:
-    """address builds a value object; coordinates requires both axes."""
+def test_address_helper() -> None:
+    """address builds a value object with optional coordinates."""
     built = address(
         address="1 Main, Ward 1, District 1, HCMC",
         latitude=10.0,
@@ -119,10 +118,7 @@ def test_address_and_coordinates_helpers() -> None:
     )
     assert built.full_address() == "1 Main, Ward 1, District 1, HCMC"
     assert built.latitude == 10.0
-
-    assert coordinates(10.0, 106.0) == Coordinates(latitude=10.0, longitude=106.0)
-    assert coordinates(None, 106.0) is None
-    assert coordinates(10.0, None) is None
+    assert built.longitude == 106.0
 
 
 def test_csv_helpers() -> None:

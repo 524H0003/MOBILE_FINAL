@@ -22,7 +22,8 @@ from app.api.schemas.restaurants import (
 from app.core.time import utc_now
 from app.domain.entities import Restaurant as DomainRestaurant
 from app.domain.enums import UserRole
-from app.domain.value_objects import Address, Money, PhoneNumber
+from app.domain.value_objects import Address, Money
+from app.repositories.mappers import phone
 from app.repositories.restaurant import RestaurantRepository
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -90,24 +91,23 @@ class RestaurantController(BaseController):  # type: ignore[misc]
     ) -> RestaurantResponse:
         """Create a restaurant (owner only)."""
         if current_user.role != UserRole.OWNER:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only owners can create restaurants")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only owners can create restaurants",
+            )
 
         repo = RestaurantRepository(session)
-        addr_str = request.address or request.street or ", ".join(filter(None, [request.street, request.ward, request.district, request.city]))
+        # Backend Address value object chỉ có address + latitude + longitude
         restaurant = DomainRestaurant(
             owner_id=current_user.id,
             name=request.name,
             description=request.description,
             address=Address(
-                address=addr_str,
-                street=request.street or addr_str,
-                ward=request.ward,
-                district=request.district,
-                city=request.city,
-                latitude=float(request.latitude) if request.latitude is not None else None,
-                longitude=float(request.longitude) if request.longitude is not None else None,
+                address=request.address.address,
+                latitude=request.address.latitude,
+                longitude=request.address.longitude,
             ),
-            phone=PhoneNumber(number=PhoneNumber.normalize(request.phone)),
+            phone=phone(request.phone),
             email=request.email or f"restaurant-{current_user.id}@example.com",
             opening_time=request.opening_time.strftime("%H:%M"),
             closing_time=request.closing_time.strftime("%H:%M"),
@@ -159,8 +159,6 @@ class RestaurantController(BaseController):  # type: ignore[misc]
                     transformed_value = transformed_value.strftime("%H:%M")
                 elif target_name in money_fields:
                     transformed_value = Money(amount=transformed_value)
-                elif target_name == "phone":
-                    transformed_value = PhoneNumber(number=PhoneNumber.normalize(transformed_value))
             setattr(restaurant, target_name, transformed_value)
         restaurant.touch()
         saved = await repo.update(restaurant)

@@ -9,7 +9,7 @@ import pytest
 
 from app.adapters.delivery import DeliveryBooking
 from app.domain.enums import DeliveryProvider, DeliveryStatus, OrderStatus
-from app.domain.value_objects import Address, Coordinates
+from app.domain.value_objects import Address
 from app.services.delivery import DeliveryService
 from tests.factories import create_delivery, create_order, create_restaurant
 from tests.helpers import patch_order_repository_add
@@ -24,8 +24,6 @@ async def test_get_quote_returns_mock_pricing(session) -> None:
     quote = await service.get_quote(
         pickup=pickup,
         dropoff=dropoff,
-        pickup_coordinates=Coordinates(latitude=10.0, longitude=106.0),
-        dropoff_coordinates=Coordinates(latitude=10.0, longitude=106.0),
     )
 
     assert quote["provider"] == DeliveryProvider.AHAMOVE.value

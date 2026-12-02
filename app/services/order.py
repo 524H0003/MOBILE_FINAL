@@ -16,7 +16,7 @@ from app.domain.entities import OrderItem as DomainOrderItem
 from app.domain.entities import Restaurant as DomainRestaurant
 from app.domain.enums import DeliveryProvider, OrderStatus, PaymentStatus, PromotionType
 from app.domain.modifiers import Modifier as DomainModifier
-from app.domain.value_objects import Address, Coordinates, Money
+from app.domain.value_objects import Address, Money
 from app.orm.models import Modifier as ModifierModel
 from app.repositories.menu_item import MenuItemRepository
 from app.repositories.order import OrderRepository
@@ -64,9 +64,7 @@ class OrderService:
         order_items, subtotal = await self._build_order_items(items)
         self._validate_minimum_order(subtotal, restaurant)
 
-        delivery_fee, dropoff_coordinates = await self._calculate_delivery_fee(
-            restaurant, delivery_address, delivery_provider
-        )
+        delivery_fee, _ = await self._calculate_delivery_fee(restaurant, delivery_address, delivery_provider)
 
         discount_amount, promotion_id = await self._apply_promotion(
             promotion_code, restaurant_id, customer_id, subtotal
@@ -83,7 +81,6 @@ class OrderService:
             promotion_code=promotion_code,
             delivery_provider=delivery_provider,
             delivery_address=delivery_address,
-            delivery_coordinates=dropoff_coordinates,
             customer_note=notes,
         )
 
@@ -188,34 +185,15 @@ class OrderService:
         restaurant: DomainRestaurant,
         delivery_address: Address,
         delivery_provider: DeliveryProvider,
-    ) -> tuple[Decimal, Coordinates | None]:
-        """Calculate delivery fee and dropoff coordinates."""
-        pickup_coordinates = (
-            Coordinates(
-                latitude=restaurant.address.latitude,
-                longitude=restaurant.address.longitude,
-            )
-            if restaurant.address.latitude is not None and restaurant.address.longitude is not None
-            else None
-        )
-        dropoff_coordinates = (
-            Coordinates(
-                latitude=delivery_address.latitude or 0.0,
-                longitude=delivery_address.longitude or 0.0,
-            )
-            if delivery_address.latitude is not None and delivery_address.longitude is not None
-            else None
-        )
+    ) -> Decimal:
+        """Calculate delivery fee from the provider quote."""
         quote = await self._delivery_service.get_quote(
             pickup=restaurant.address,
             dropoff=delivery_address,
             provider=delivery_provider,
-            pickup_coordinates=pickup_coordinates,
-            dropoff_coordinates=dropoff_coordinates,
         )
         quote_fee = Decimal(str(quote["fee"]))
-        delivery_fee = max(restaurant.delivery_fee.amount, quote_fee)
-        return delivery_fee, dropoff_coordinates
+        return max(restaurant.delivery_fee.amount, quote_fee)
 
     async def _apply_promotion(
         self,
@@ -267,8 +245,7 @@ class OrderService:
         promotion_id: uuid.UUID | None,
         promotion_code: str | None,
         delivery_provider: DeliveryProvider,
-        delivery_address: AddressInput,
-        delivery_coordinates: Coordinates | None,
+        delivery_address: Address,
         customer_note: str | None,
     ) -> DomainOrder:
         """Create order domain entity."""
@@ -285,7 +262,6 @@ class OrderService:
             promotion_code=promotion_code,
             delivery_provider=delivery_provider,
             delivery_address=Address(**delivery_address),
-            delivery_coordinates=delivery_coordinates,
             customer_note=customer_note,
         )
         # Set order_id on items

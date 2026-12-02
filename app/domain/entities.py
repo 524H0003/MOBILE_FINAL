@@ -22,7 +22,7 @@ from app.domain.enums import (
     UserRole,
 )
 from app.domain.modifiers import Modifier, ModifierGroup
-from app.domain.value_objects import Address, Coordinates, Money, PhoneNumber
+from app.domain.value_objects import Address, Money, PhoneNumber
 
 
 class User(DomainEntity):
@@ -216,7 +216,6 @@ class Order(DomainEntity):
     promotion_code: str | None = None
     delivery_provider: DeliveryProvider = DeliveryProvider.AHAMOVE
     delivery_address: Address
-    delivery_coordinates: Coordinates | None = None
     customer_note: str | None = None
     restaurant_note: str | None = None
     estimated_preparation_time_minutes: int = Field(default=30, ge=1)
@@ -296,11 +295,8 @@ class Delivery(DomainEntity):
     driver_phone: PhoneNumber | None = None
     driver_vehicle: str | None = None
     driver_license_plate: str | None = None
-    driver_current_location: Coordinates | None = None
     pickup_address: Address
-    pickup_coordinates: Coordinates | None = None
     dropoff_address: Address
-    dropoff_coordinates: Coordinates | None = None
     distance_km: Decimal | None = Field(default=None, ge=0)
     estimated_duration_minutes: int | None = Field(default=None, ge=1)
     fee: Money = Field(default_factory=lambda: Money(amount=Decimal("0")))

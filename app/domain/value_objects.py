@@ -130,22 +130,14 @@ class PhoneNumber(ValueObject):
         return "+84" + phone
 
 
-class Coordinates(ValueObject):
-    """GPS coordinates value object."""
+def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Calculate approximate distance in kilometers using the Haversine formula."""
+    R = 6371  # Earth radius in km
+    phi1, phi2 = radians(lat1), radians(lat2)
+    dphi = radians(lat2 - lat1)
+    dlambda = radians(lon2 - lon1)
 
-    latitude: float = Field(..., ge=-90, le=90)
-    longitude: float = Field(..., ge=-180, le=180)
+    a = sin(dphi / 2) ** 2 + cos(phi1) * cos(phi2) * sin(dlambda / 2) ** 2
+    c = 2 * atan2(sqrt(a), sqrt(1 - a))
 
-    def distance_to(self, other: Coordinates) -> float:
-        """Calculate approximate distance in kilometers using Haversine formula."""
-        R = 6371  # Earth radius in km
-        lat1, lon1 = radians(self.latitude), radians(self.longitude)
-        lat2, lon2 = radians(other.latitude), radians(other.longitude)
-
-        dlat = lat2 - lat1
-        dlon = lon2 - lon1
-
-        a = sin(dlat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(dlon / 2) ** 2
-        c = 2 * atan2(sqrt(a), sqrt(1 - a))
-
-        return R * c
+    return R * c

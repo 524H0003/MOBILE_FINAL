@@ -24,11 +24,11 @@ from app.domain.enums import (
     PaymentMethod,
     PaymentStatus,
 )
-from app.domain.value_objects import Address, Coordinates
+from app.domain.value_objects import Address
 from tests.factories import address
 
 
-async def test_delivery_quote_uses_coordinates_when_available() -> None:
+async def test_delivery_quote_uses_address_coordinates_when_available() -> None:
     """Quote computes distance-based fee and duration."""
     adapter = MockDeliveryAdapter(DeliveryProvider.LALAMOVE)
     pickup = address(latitude=10.0, longitude=106.0)
@@ -37,8 +37,6 @@ async def test_delivery_quote_uses_coordinates_when_available() -> None:
     quote = await adapter.get_quote(
         pickup=pickup,
         dropoff=dropoff,
-        pickup_coordinates=Coordinates(latitude=10.0, longitude=106.0),
-        dropoff_coordinates=Coordinates(latitude=10.1, longitude=106.0),
     )
 
     assert isinstance(quote, DeliveryQuote)
@@ -49,7 +47,7 @@ async def test_delivery_quote_uses_coordinates_when_available() -> None:
 
 
 async def test_delivery_quote_uses_default_distance() -> None:
-    """Quote falls back to 3km when coordinates are missing."""
+    """Quote falls back to 3km when addresses carry no latitude/longitude."""
     adapter = MockDeliveryAdapter(DeliveryProvider.AHAMOVE)
     pickup = Address(address="A")
     dropoff = Address(address="B")

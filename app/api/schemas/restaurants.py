@@ -82,6 +82,8 @@ class RestaurantResponse(RestaurantBase):
 
     id: UUID
     owner_id: UUID
+    rating: Decimal = Field(default=Decimal("0.0"), ge=0, le=5)
+    total_reviews: int = Field(default=0, ge=0)
     created_at: datetime
     updated_at: datetime
 
@@ -97,5 +99,7 @@ class RestaurantSummaryResponse(BaseModel):
     status: RestaurantStatus
     minimum_order_amount: MoneyType
     delivery_fee: MoneyType
+    rating: Decimal = Field(default=Decimal("0.0"), ge=0, le=5)
+    total_reviews: int = Field(default=0, ge=0)
     avatar_url: str | None = None
     cover_url: str | None = None

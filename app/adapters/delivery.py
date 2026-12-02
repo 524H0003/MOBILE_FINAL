@@ -11,7 +11,7 @@ import httpx
 
 from app.config.settings import get_settings
 from app.domain.enums import DeliveryProvider, DeliveryStatus
-from app.domain.value_objects import Address, Coordinates
+from app.domain.value_objects import Address, haversine_distance
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,8 +47,6 @@ class DeliveryProviderAdapter(Protocol):
         *,
         pickup: Address,
         dropoff: Address,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
     ) -> DeliveryQuote:
         """Get delivery quote."""
         ...
@@ -59,8 +57,6 @@ class DeliveryProviderAdapter(Protocol):
         order_id: uuid.UUID,
         pickup: Address,
         dropoff: Address,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
         cod_amount: Decimal | None = None,
         notes: str | None = None,
     ) -> DeliveryBooking:
@@ -79,13 +75,25 @@ class MockDeliveryAdapter:
         *,
         pickup: Address,
         dropoff: Address,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
     ) -> DeliveryQuote:
         """Get mock delivery quote based on distance."""
-        # Calculate distance if coordinates available
-        if pickup_coordinates and dropoff_coordinates:
-            distance = Decimal(str(pickup_coordinates.distance_to(dropoff_coordinates)))
+        # Calculate distance if both addresses carry coordinates
+        if (
+            pickup.latitude is not None
+            and pickup.longitude is not None
+            and dropoff.latitude is not None
+            and dropoff.longitude is not None
+        ):
+            distance = Decimal(
+                str(
+                    haversine_distance(
+                        pickup.latitude,
+                        pickup.longitude,
+                        dropoff.latitude,
+                        dropoff.longitude,
+                    )
+                )
+            )
         else:
             distance = Decimal("3.0")  # default 3km
 
@@ -110,8 +118,6 @@ class MockDeliveryAdapter:
         order_id: uuid.UUID,
         pickup: Address,
         dropoff: Address,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
         cod_amount: Decimal | None = None,
         notes: str | None = None,
     ) -> DeliveryBooking:
@@ -150,23 +156,21 @@ class HttpDeliveryAdapter:
         }
 
     @staticmethod
-    def _coordinates(coordinates: Coordinates | None) -> dict[str, float]:
-        if coordinates is None:
+    def _coordinates(address: Address) -> dict[str, float]:
+        if address.latitude is None or address.longitude is None:
             return {}
-        return {"lat": coordinates.latitude, "lng": coordinates.longitude}
+        return {"lat": address.latitude, "lng": address.longitude}
 
     async def get_quote(
         self,
         *,
         pickup: Address,
         dropoff: Address,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
     ) -> DeliveryQuote:
         """Request a quote from the configured provider endpoint."""
         payload = {
-            "pickup": {"address": pickup.full_address(), **self._coordinates(pickup_coordinates)},
-            "dropoff": {"address": dropoff.full_address(), **self._coordinates(dropoff_coordinates)},
+            "pickup": {"address": pickup.full_address(), **self._coordinates(pickup)},
+            "dropoff": {"address": dropoff.full_address(), **self._coordinates(dropoff)},
         }
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.post(f"{self.base_url}/quote", json=payload, headers=self._headers())
@@ -185,16 +189,14 @@ class HttpDeliveryAdapter:
         order_id: uuid.UUID,
         pickup: Address,
         dropoff: Address,
-        pickup_coordinates: Coordinates | None = None,
-        dropoff_coordinates: Coordinates | None = None,
         cod_amount: Decimal | None = None,
         notes: str | None = None,
     ) -> DeliveryBooking:
         """Create a delivery booking with the configured provider."""
         payload = {
             "order_id": str(order_id),
-            "pickup": {"address": pickup.full_address(), **self._coordinates(pickup_coordinates)},
-            "dropoff": {"address": dropoff.full_address(), **self._coordinates(dropoff_coordinates)},
+            "pickup": {"address": pickup.full_address(), **self._coordinates(pickup)},
+            "dropoff": {"address": dropoff.full_address(), **self._coordinates(dropoff)},
             "cod_amount": str(cod_amount) if cod_amount is not None else None,
             "notes": notes,
         }

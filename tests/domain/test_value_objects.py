@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from app.domain.value_objects import Address, Coordinates, Money, PhoneNumber
+from app.domain.value_objects import Address, Money, PhoneNumber, haversine_distance
 
 
 def test_money_validates_and_quantizes_amount() -> None:
@@ -64,7 +64,7 @@ def test_money_comparisons() -> None:
 
 
 def test_address_full_address_and_validation() -> None:
-    """Address stores the full address and validates coordinates."""
+    """Address stores the full address and validates latitude/longitude ranges."""
     value = Address(
         address="123 Main Street, Ward 1, District 1, Ho Chi Minh City",
         latitude=10.0,
@@ -100,18 +100,10 @@ def test_phone_number_validates_pattern() -> None:
         PhoneNumber(number="1234567890")
 
 
-def test_coordinates_distance_to() -> None:
+def test_haversine_distance() -> None:
     """Haversine distance is approximately correct for known points."""
-    hanoi = Coordinates(latitude=21.0278, longitude=105.8342)
-    hcmc = Coordinates(latitude=10.8231, longitude=106.6297)
+    hanoi = (21.0278, 105.8342)
+    hcmc = (10.8231, 106.6297)
 
-    assert hanoi.distance_to(hanoi) == pytest.approx(0.0)
-    assert hanoi.distance_to(hcmc) == pytest.approx(1138.0, abs=5.0)
-
-
-def test_coordinates_validate_ranges() -> None:
-    """Coordinates reject out-of-range values."""
-    with pytest.raises(ValidationError):
-        Coordinates(latitude=91, longitude=0)
-    with pytest.raises(ValidationError):
-        Coordinates(latitude=0, longitude=-181)
+    assert haversine_distance(*hanoi, *hanoi) == pytest.approx(0.0)
+    assert haversine_distance(*hanoi, *hcmc) == pytest.approx(1138.0, abs=5.0)

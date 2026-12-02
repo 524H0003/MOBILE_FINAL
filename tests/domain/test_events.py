@@ -15,7 +15,7 @@ from app.domain.events import (
     ReviewCreated,
     UserRegistered,
 )
-from app.domain.value_objects import Coordinates, Money
+from app.domain.value_objects import Address, Money
 
 
 def test_domain_event_defaults() -> None:
@@ -72,7 +72,7 @@ def test_payment_delivery_and_review_events() -> None:
         order_id=uuid.uuid4(),
         old_status=DeliveryStatus.PICKED_UP,
         new_status=DeliveryStatus.IN_TRANSIT,
-        driver_location=Coordinates(latitude=10.0, longitude=106.0),
+        driver_location=Address(address="Driver Street", latitude=10.0, longitude=106.0),
     )
     review = ReviewCreated(
         review_id=uuid.uuid4(),

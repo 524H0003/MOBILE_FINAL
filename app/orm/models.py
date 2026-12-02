@@ -32,11 +32,10 @@ from app.domain.enums import (
 )
 from app.domain.types import (
     AddressTypeDecorator,
-    CoordinatesTypeDecorator,
     MoneyTypeDecorator,
     PhoneNumberTypeDecorator,
 )
-from app.domain.value_objects import Address, Coordinates, Money, PhoneNumber
+from app.domain.value_objects import Address, Money, PhoneNumber
 from app.orm.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
@@ -82,8 +81,12 @@ class Restaurant(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     opening_time: Mapped[str] = mapped_column(String(5), nullable=False)
     closing_time: Mapped[str] = mapped_column(String(5), nullable=False)
-    min_order_amount: Mapped[Money] = mapped_column(MoneyTypeDecorator(), nullable=False, default=Money(amount=Decimal("0")))
-    delivery_fee: Mapped[Money] = mapped_column(MoneyTypeDecorator(), nullable=False, default=Money(amount=Decimal("0")))
+    min_order_amount: Mapped[Money] = mapped_column(
+        MoneyTypeDecorator(), nullable=False, default=Money(amount=Decimal("0"))
+    )
+    delivery_fee: Mapped[Money] = mapped_column(
+        MoneyTypeDecorator(), nullable=False, default=Money(amount=Decimal("0"))
+    )
     delivery_radius_km: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=5.0)
     rating: Mapped[Decimal] = mapped_column(Numeric(2, 1), nullable=False, default=0.0)
     total_reviews: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -287,9 +290,10 @@ class Delivery(Base, TimestampMixin):
     driver_phone: Mapped[PhoneNumber | None] = mapped_column(PhoneNumberTypeDecorator(), nullable=True)
     driver_vehicle: Mapped[str | None] = mapped_column(String(100), nullable=True)
     driver_license_plate: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    driver_current_location: Mapped[Coordinates | None] = mapped_column(CoordinatesTypeDecorator(), nullable=True)
     pickup_address: Mapped[Address] = mapped_column(AddressTypeDecorator(), nullable=False, default=Address(address=""))
-    dropoff_address: Mapped[Address] = mapped_column(AddressTypeDecorator(), nullable=False, default=Address(address=""))
+    dropoff_address: Mapped[Address] = mapped_column(
+        AddressTypeDecorator(), nullable=False, default=Address(address="")
+    )
     distance_km: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
     estimated_duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fee: Mapped[Money] = mapped_column(MoneyTypeDecorator(), nullable=False, default=Money(amount=Decimal("0")))

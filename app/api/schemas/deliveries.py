@@ -6,10 +6,10 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from app.domain.enums import DeliveryProvider, DeliveryStatus
-from app.domain.types import AddressType, CoordinatesType, MoneyType, PhoneNumberType
+from app.domain.types import AddressType, MoneyType, PhoneNumberType
 
 
 class DeliveryQuoteRequest(BaseModel):
@@ -47,7 +47,7 @@ class DeliveryResponse(BaseModel):
     driver_phone: PhoneNumberType | None = None
     driver_vehicle: str | None = None
     driver_license_plate: str | None = None
-    driver_current_location: CoordinatesType | None = None
+    driver_current_location: AddressType | None = None
     distance_km: Decimal | None = None
     estimated_duration_minutes: int | None = None
     tracking_url: str | None = None

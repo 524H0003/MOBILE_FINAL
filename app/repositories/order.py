@@ -17,7 +17,7 @@ from app.orm.models import Order as OrderModel
 from app.orm.models import OrderItem as OrderItemModel
 from app.orm.models import OrderItemModifier
 from app.repositories.base import BaseRepository
-from app.repositories.mappers import address, coordinates, join_csv, money_required, split_csv
+from app.repositories.mappers import join_csv, money_required, split_csv
 
 
 class OrderRepository(BaseRepository[DomainOrder, OrderModel]):
@@ -86,15 +86,7 @@ class OrderRepository(BaseRepository[DomainOrder, OrderModel]):
             promotion_id=model.promotion_id,
             promotion_code=model.promotion_code,
             delivery_provider=model.delivery_provider,
-            delivery_address=address(
-                street=model.street,
-                ward=model.ward,
-                district=model.district,
-                city=model.city,
-                latitude=model.latitude,
-                longitude=model.longitude,
-            ),
-            delivery_coordinates=coordinates(model.latitude, model.longitude),
+            delivery_address=model.address,
             customer_note=model.customer_note,
             restaurant_note=model.restaurant_note,
             estimated_preparation_time_minutes=model.estimated_preparation_time_minutes,
@@ -121,12 +113,7 @@ class OrderRepository(BaseRepository[DomainOrder, OrderModel]):
             promotion_id=entity.promotion_id,
             promotion_code=entity.promotion_code,
             delivery_provider=entity.delivery_provider,
-            street=entity.delivery_address.street,
-            ward=entity.delivery_address.ward,
-            district=entity.delivery_address.district,
-            city=entity.delivery_address.city,
-            latitude=entity.delivery_address.latitude,
-            longitude=entity.delivery_address.longitude,
+            address=entity.delivery_address,
             customer_note=entity.customer_note,
             restaurant_note=entity.restaurant_note,
             estimated_preparation_time_minutes=entity.estimated_preparation_time_minutes,

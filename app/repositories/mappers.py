@@ -6,27 +6,44 @@ import json
 import uuid
 from decimal import Decimal
 
-from app.domain.value_objects import Address, Coordinates, Money, PhoneNumber
+from app.domain.value_objects import Address, Money, PhoneNumber
 
 
-def money(amount: Decimal | None) -> Money | None:
-    """Build Money from Decimal, or None."""
+def money(amount: Decimal | Money | None) -> Money | None:
+    """Build Money from Decimal, or None.
+
+    ``MoneyTypeDecorator.process_result_value`` hands back a ``Money`` instance,
+    while most call sites still pass a plain ``Decimal``. Accept both.
+    """
     if amount is None:
         return None
+    if isinstance(amount, Money):
+        return amount
     return Money(amount=amount)
 
 
-def money_required(amount: Decimal) -> Money:
-    """Build required Money from Decimal."""
+def money_required(amount: Decimal | Money) -> Money:
+    """Build required Money from Decimal.
+
+    Accepts an already-built ``Money`` (as returned by ``MoneyTypeDecorator``).
+    """
+    if isinstance(amount, Money):
+        return amount
     return Money(amount=amount)
 
 
-def phone(number: str) -> PhoneNumber:
-    """Build PhoneNumber from string."""
+def phone(number: str | PhoneNumber) -> PhoneNumber:
+    """Build PhoneNumber from a raw string or an already-built value object.
+
+    ``PhoneNumberTypeDecorator.process_result_value`` hands back a ``PhoneNumber``
+    instance, while most call sites still pass a plain string. Accept both.
+    """
+    if isinstance(number, PhoneNumber):
+        return number
     return PhoneNumber(number=PhoneNumber.normalize(number))
 
 
-def phone_optional(number: str | None) -> PhoneNumber | None:
+def phone_optional(number: str | PhoneNumber | None) -> PhoneNumber | None:
     """Build optional PhoneNumber."""
     if number is None:
         return None
@@ -45,13 +62,6 @@ def address(
         latitude=latitude,
         longitude=longitude,
     )
-
-
-def coordinates(latitude: float | None, longitude: float | None) -> Coordinates | None:
-    """Build Coordinates when both values are present."""
-    if latitude is None or longitude is None:
-        return None
-    return Coordinates(latitude=latitude, longitude=longitude)
 
 
 def split_csv_uuids(value: str | None) -> list[uuid.UUID]:

@@ -17,7 +17,6 @@ from app.api.schemas.deliveries import (
     DeliveryTrackingUpdate,
 )
 from app.domain.enums import UserRole
-from app.domain.value_objects import Coordinates
 from app.services.delivery import DeliveryService
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -54,16 +53,6 @@ class DeliveryController(BaseController):  # type: ignore[misc]
             pickup=pickup,
             dropoff=dropoff,
             provider=request.provider,
-            pickup_coordinates=(
-                Coordinates(latitude=pickup.latitude, longitude=pickup.longitude)
-                if pickup.latitude is not None and pickup.longitude is not None
-                else None
-            ),
-            dropoff_coordinates=(
-                Coordinates(latitude=dropoff.latitude, longitude=dropoff.longitude)
-                if dropoff.latitude is not None and dropoff.longitude is not None
-                else None
-            ),
         )
         return DeliveryQuoteResponse.model_validate(quote)
 

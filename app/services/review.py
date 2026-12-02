@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.entities import Review as DomainReview
 from app.domain.enums import OrderStatus
 from app.repositories.order import OrderRepository
+from app.repositories.restaurant import RestaurantRepository
 from app.repositories.review import ReviewRepository
 
 
@@ -19,6 +20,7 @@ class ReviewService:
         self._session = session
         self._review_repo = ReviewRepository(session)
         self._order_repo = OrderRepository(session)
+        self._restaurant_repo = RestaurantRepository(session)
 
     async def create_review(
         self,
@@ -50,7 +52,12 @@ class ReviewService:
             comment=comment,
             images=images or [],
         )
-        return await self._review_repo.add(review)
+        created_review = await self._review_repo.add(review)
+
+        # Recalculate restaurant rating after review is created
+        await self._restaurant_repo.recalculate_rating(order.restaurant_id)
+
+        return created_review
 
     async def get_restaurant_reviews(
         self, restaurant_id: uuid.UUID, *, limit: int = 100, offset: int = 0

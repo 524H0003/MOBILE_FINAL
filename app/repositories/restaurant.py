@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import uuid
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import Restaurant as DomainRestaurant
 from app.orm.models import Restaurant as RestaurantModel
+from app.orm.models import Review as ReviewModel
 from app.repositories.base import BaseRepository
 from app.repositories.mappers import (
-    address,
     dumps_json,
     dumps_json_schedule,
     loads_json_dict,
@@ -35,11 +36,7 @@ class RestaurantRepository(BaseRepository[DomainRestaurant, RestaurantModel]):
             owner_id=model.owner_id,
             name=model.name,
             description=model.description,
-            address=address(
-                address=model.address,
-                latitude=model.latitude,
-                longitude=model.longitude,
-            ),
+            address=model.address,
             phone=phone(model.phone),
             email=model.email,
             logo_url=model.logo_url,
@@ -66,9 +63,7 @@ class RestaurantRepository(BaseRepository[DomainRestaurant, RestaurantModel]):
             owner_id=entity.owner_id,
             name=entity.name,
             description=entity.description,
-            address=entity.address.address,
-            latitude=entity.address.latitude,
-            longitude=entity.address.longitude,
+            address=entity.address,
             phone=entity.phone.number,
             email=entity.email,
             logo_url=entity.logo_url,
@@ -96,3 +91,30 @@ class RestaurantRepository(BaseRepository[DomainRestaurant, RestaurantModel]):
         stmt = select(RestaurantModel).where(RestaurantModel.is_active.is_(True)).limit(limit).offset(offset)
         result = await self._session.execute(stmt)
         return [self._to_domain(model) for model in result.scalars().all()]
+
+    async def recalculate_rating(self, restaurant_id: uuid.UUID) -> DomainRestaurant | None:
+        """Recalculate and update restaurant rating based on all reviews."""
+        # Get the restaurant
+        restaurant = await self.get(restaurant_id)
+        if not restaurant:
+            return None
+
+        # Get all reviews for this restaurant
+        stmt = select(ReviewModel).where(ReviewModel.restaurant_id == restaurant_id)
+        result = await self._session.execute(stmt)
+        reviews = result.scalars().all()
+
+        if not reviews:
+            # No reviews - reset to defaults
+            restaurant.rating = Decimal("0.0")
+            restaurant.total_reviews = 0
+        else:
+            # Calculate average rating
+            total_rating = sum(review.rating for review in reviews)
+            avg_rating = Decimal(str(total_rating)) / Decimal(str(len(reviews)))
+            # Round to 1 decimal place
+            restaurant.rating = avg_rating.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+            restaurant.total_reviews = len(reviews)
+
+        restaurant.touch()
+        return await self.update(restaurant)

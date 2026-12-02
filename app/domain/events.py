@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from app.domain.base import DomainEvent
 from app.domain.enums import DeliveryStatus, OrderStatus
-from app.domain.value_objects import Coordinates, Money
+from app.domain.value_objects import Address, Money
 
 
 class OrderCreated(DomainEvent):
@@ -83,7 +83,7 @@ class DeliveryStatusChanged(DomainEvent):
     order_id: uuid.UUID
     old_status: DeliveryStatus
     new_status: DeliveryStatus
-    driver_location: Coordinates | None = None
+    driver_location: Address | None = None
 
 
 class DeliveryCompleted(DomainEvent):
