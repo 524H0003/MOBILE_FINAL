@@ -23,16 +23,15 @@ package "Service Layer" {
 }
 
 package "Adapter Layer" {
-  [AhaMove Adapter] as AhaMove
-  [Lalamove Adapter] as Lalamove
-  [MoMo Adapter] as MoMo
-  [VNPay Adapter] as VNPay
+  [Delivery Adapter\n(Mock / AhaMove / Lalamove)] as DeliveryAdapter
+  [Payment Adapter\n(Mock / MoMo / VNPay)] as PaymentAdapter
+  [Notification Adapter\n(Mock / HTTP)] as NotifAdapter
 }
 
 package "Data Layer" {
-  [PostgreSQL/SQLite] as DB
+  [PostgreSQL] as DB
   [Repository Pattern] as Repo
-  [ORM Models] as ORM
+  [ORM Models\n(SQLAlchemy 2.0 async)] as ORM
 }
 
 ' Frontend to API
@@ -53,10 +52,9 @@ Validation --> ReviewSvc
 ' Service to Adapter
 OrderSvc --> DeliverySvc
 OrderSvc --> PaymentSvc
-DeliverySvc --> AhaMove
-DeliverySvc --> Lalamove
-PaymentSvc --> MoMo
-PaymentSvc --> VNPay
+DeliverySvc --> DeliveryAdapter
+PaymentSvc --> PaymentAdapter
+NotifSvc --> NotifAdapter
 
 ' Service to Data
 OrderSvc --> Repo
@@ -71,5 +69,11 @@ ORM --> DB
 OrderSvc --> NotifSvc
 DeliverySvc --> NotifSvc
 NotifSvc --> SSEClient
+
+note bottom of DB
+  Value objects (Address, Money, PhoneNumber)
+  are persisted as JSONB columns via
+  SQLAlchemy TypeDecorator.
+end note
 
 @enduml

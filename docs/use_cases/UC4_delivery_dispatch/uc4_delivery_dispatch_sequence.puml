@@ -9,33 +9,35 @@ participant "Mobile App" as App
 participant "Repository" as Repo
 
 OrderSvc -> DeliverySvc: auto_dispatch(order_id)
+DeliverySvc -> Repo: get_by_order(order_id)
+Repo --> DeliverySvc: no existing delivery
 DeliverySvc -> Repo: get_order(order_id)
-Repo --> DeliverySvc: order
+Repo --> DeliverySvc: order (READY_FOR_PICKUP)
+DeliverySvc -> Repo: get_restaurant(restaurant_id)
+Repo --> DeliverySvc: restaurant (pickup address)
 DeliverySvc -> Adapter: get_quote(pickup, dropoff)
-Adapter --> DeliverySvc: quote (fee, ETA, provider)
-DeliverySvc -> Repo: save_delivery(delivery, PENDING)
-DeliverySvc -> Adapter: create_order(order_details)
-Adapter --> DeliverySvc: provider_order_id
+Adapter --> DeliverySvc: quote (fee, distance_km, ETA)
+DeliverySvc -> Repo: add(delivery, PENDING)
+DeliverySvc -> Adapter: create_booking(order_id, pickup, dropoff, cod)
+Adapter --> DeliverySvc: provider_order_id, driver, tracking_url
 
 alt Provider accepts
-  Adapter --> DeliverySvc: driver assigned
-  DeliverySvc -> Repo: update_delivery(ASSIGNED, driver)
-  DeliverySvc -> NotifSvc: notify_dispatch(order, driver)
+  DeliverySvc -> Repo: update(delivery, ASSIGNED, driver)
+  DeliverySvc -> NotifSvc: notify_delivery_status(order, delivery, ASSIGNED)
   NotifSvc --> App: SSE event
 else Provider rejects
-  DeliverySvc -> Adapter: try_alternative()
-  Adapter --> DeliverySvc: alternative result
+  DeliverySvc --> OrderSvc: raise error (order stays READY_FOR_PICKUP)
 end
 
-DeliverySvc -> Adapter: poll_tracking(provider_order_id)
-Adapter --> DeliverySvc: driver_location, status
-DeliverySvc -> Repo: update_delivery_tracking(location, status)
-DeliverySvc -> NotifSvc: notify_tracking_update(order, location)
+DeliverySvc -> Adapter: (provider pushes status)
+Adapter --> DeliverySvc: status update
+DeliverySvc -> Repo: update(delivery, status)
+DeliverySvc -> NotifSvc: notify_delivery_status(order, delivery, status)
 NotifSvc --> App: SSE event
 
 Adapter --> DeliverySvc: delivered
-DeliverySvc -> Repo: update_delivery(DELIVERED)
-DeliverySvc -> NotifSvc: notify_delivered(order)
+DeliverySvc -> Repo: update(delivery, DELIVERED)
+DeliverySvc -> NotifSvc: notify_delivery_status(order, delivery, DELIVERED)
 NotifSvc --> App: SSE event
 
 @enduml

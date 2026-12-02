@@ -57,6 +57,4 @@ documentation format:
 ## Related Documentation
 
 - [System Architecture](../architecture/README.md)
-- [Database Schema](../architecture/README.md)
-- [API Documentation](../api/README.md)
-- [Frontend Documentation](../ui/README.md)
+- [Project README](../../README.md)

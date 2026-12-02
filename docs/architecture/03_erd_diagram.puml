@@ -153,7 +153,6 @@ entity "deliveries" as deliveries {
   driver_phone : String
   driver_vehicle : String
   driver_license_plate : String
-  driver_current_location : Coordinates
   pickup_address : Address
   dropoff_address : Address
   distance_km : Decimal
@@ -224,5 +223,12 @@ orders ||--|| reviews
 modifier_groups ||--o{ modifiers
 order_items ||--o{ order_item_modifiers
 modifiers ||--o{ order_item_modifiers
+
+note bottom of orders
+  Address is a JSONB value object:
+  { address, latitude, longitude }
+  Coordinates are stored inline - there is
+  no separate Coordinates type or column.
+end note
 
 @enduml

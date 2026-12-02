@@ -5,36 +5,43 @@ actor Customer
 participant "Android App" as App
 participant "Order Controller" as OrderCtrl
 participant "Order Service" as OrderSvc
+participant "Payment Controller" as PaymentCtrl
 participant "Payment Service" as PaymentSvc
+participant "Delivery Controller" as DeliveryCtrl
 participant "Delivery Service" as DeliverySvc
 participant "Delivery Adapter" as Adapter
 participant "Notification Service" as NotifSvc
 participant "Repository" as Repo
 
 Customer -> App: Proceed to checkout
-App -> OrderCtrl: POST /orders (create order)
+App -> OrderCtrl: POST /v1/orders
 OrderCtrl -> OrderSvc: create_order(cart, address)
 OrderSvc -> Repo: save_order(order, PENDING)
 OrderSvc --> OrderCtrl: order created
 OrderCtrl --> App: order_id
 
 Customer -> App: Request shipping quote
-App -> OrderCtrl: GET /orders/{id}/shipping-quote
-OrderCtrl -> DeliverySvc: get_quote(order_id)
+App -> DeliveryCtrl: POST /v1/deliveries/quote
+DeliveryCtrl -> DeliverySvc: get_quote(pickup, dropoff)
 DeliverySvc -> Adapter: get_quote(pickup, dropoff)
-Adapter --> DeliverySvc: quote (fee, ETA)
-DeliverySvc --> OrderCtrl: shipping options
-OrderCtrl --> App: quote details
+Adapter --> DeliverySvc: quote (fee, distance, ETA)
+DeliverySvc --> DeliveryCtrl: quote details
+DeliveryCtrl --> App: quote details
 App --> Customer: Show shipping options
 
 Customer -> App: Accept quote & pay
-App -> OrderCtrl: POST /orders/{id}/payment
-OrderCtrl -> PaymentSvc: process_payment(order_id)
+App -> PaymentCtrl: POST /v1/payments/{order_id}/payments
+PaymentCtrl -> PaymentSvc: create_payment(order_id)
 PaymentSvc -> Repo: save_payment(payment)
 PaymentSvc -> Adapter: charge(amount)
 Adapter --> PaymentSvc: payment result
-PaymentSvc --> OrderCtrl: payment success
-OrderCtrl --> App: payment confirmed
+PaymentSvc --> PaymentCtrl: payment created
+PaymentCtrl --> App: payment details
+
+App -> PaymentCtrl: POST /v1/payments/payments/{payment_id}/confirm
+PaymentCtrl -> PaymentSvc: confirm_payment(payment_id)
+PaymentSvc --> PaymentCtrl: payment success
+PaymentCtrl --> App: payment confirmed
 
 OrderSvc -> NotifSvc: notify_order_created(order)
 NotifSvc --> App: SSE event

@@ -24,15 +24,15 @@ if (Accept order?) then (yes)
   :Prepare food;
   
   if (Food ready?) then (yes)
-    :Mark as READY;
+    :Mark as READY_FOR_PICKUP;
     :Notify delivery dispatch;
   else (no)
     :Continue preparation;
   endif
 else (no)
   :Reject order;
-  :Enter rejection reason;
-  :Update status to REJECTED;
+  :Enter cancellation reason;
+  :Update status to CANCELLED;
   :Notify customer;
   stop
 endif

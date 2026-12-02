@@ -58,14 +58,18 @@ Customer customizes menu items by adding or removing modifiers (such as extra to
 
 ## Technical Notes
 
-- Modifiers are stored in the `modifiers` table with `menu_item_id` foreign key
-- Modifier relationships are many-to-many via `modifier_items` junction table
+- Modifiers are stored in the `modifiers` table, grouped by `modifier_groups`
+  (each group belongs to a `menu_item`)
+- Selected modifiers on an order line are stored in `order_item_modifiers`
+  (unique per `order_item_id` + `modifier_id`)
 - Price calculation considers base price + modifier prices
 - Customization state is tracked in the order items
-- Real-time inventory validation prevents overselling
+- Group constraints (`min_selection` / `max_selection`) are validated before
+  the item is added to the cart
 
 ## Related Components
 
-- **Backend**: `app/services/menu.py`, `app/services/order.py`
-- **Frontend**: `ui/src/features/menu/CustomizeItemScreen.kt`
-- **Database**: `modifiers`, `modifier_items`, `menu_items` tables
+- **Backend**: `app/services/order.py`, `app/repositories/menu_item.py`
+- **Frontend**: `ui/app/src/main/java/.../features/menu/`
+- **Database**: `modifiers`, `modifier_groups`, `menu_items`,
+  `order_item_modifiers` tables

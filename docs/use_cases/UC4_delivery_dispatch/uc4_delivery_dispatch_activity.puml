@@ -3,30 +3,25 @@ title UC4: Automated Delivery Dispatch - Activity Diagram
 
 start
 
-:Order marked READY by merchant;
+:Order marked READY_FOR_PICKUP by merchant;
 :Trigger auto-dispatch;
 
 :Select delivery provider;
 :Get delivery quote;
 
 if (Quote successful?) then (yes)
-  :Create delivery record;
-  :Dispatch to provider;
-  
+  :Create delivery record (PENDING_DISPATCH);
+  :Create booking with provider;
+
   if (Provider accepts?) then (yes)
-    :Assign driver;
-    :Update status to ASSIGNED;
+    :Store driver info & tracking URL;
+    :Update status to DRIVER_ASSIGNED;
     :Notify customer & merchant;
   else (no)
-    :Try alternative provider;
-    
-    if (Alternative available?) then (yes)
-      :Dispatch to alternative;
-    else (no)
-      :Mark dispatch failed;
-      :Notify merchant to handle manually;
-      stop
-    endif
+    :Raise dispatch error;
+    :Order stays READY_FOR_PICKUP;
+    :Notify merchant to handle manually;
+    stop
   endif
 else (no)
   :Log error;
@@ -36,7 +31,7 @@ endif
 
 :Driver picks up order;
 :Update status to PICKED_UP;
-:Start real-time tracking;
+:Update status to IN_TRANSIT;
 
 :Driver delivers order;
 :Update status to DELIVERED;

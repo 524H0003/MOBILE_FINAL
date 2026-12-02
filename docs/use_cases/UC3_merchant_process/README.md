@@ -17,7 +17,7 @@ Merchant receives incoming orders, reviews order details, and manages order prep
 
 ## Postconditions
 
-1. Order status updated to PREPARING or READY
+1. Order status updated to PREPARING or READY_FOR_PICKUP
 2. Merchant has reviewed and accepted/rejected order
 3. Kitchen is notified of order details
 4. Customer receives status update
@@ -30,7 +30,7 @@ Merchant receives incoming orders, reviews order details, and manages order prep
 4. If accepted: Merchant starts preparation
 5. Merchant updates order status to PREPARING
 6. Kitchen receives order details for preparation
-7. Merchant marks order as READY when complete
+7. Merchant marks order as READY_FOR_PICKUP when complete
 8. System notifies delivery dispatch system
 
 ## Alternative/Exception Flows
@@ -65,14 +65,15 @@ Merchant receives incoming orders, reviews order details, and manages order prep
 
 ## Technical Notes
 
-- Order status transitions: CONFIRMED → PREPARING → READY
+- Order status transitions: `CONFIRMED` → `PREPARING` → `READY_FOR_PICKUP`
+- Status changes go through `PATCH /v1/orders/{order_id}/status`
 - Real-time notifications via SSE to merchant dashboard
-- Kitchen display system integration for order tickets
 - Merchant can set preparation time estimates
-- Order rejection triggers automatic refund workflow
+  (`estimated_preparation_time_minutes`)
+- Order rejection sets status to `CANCELLED` with a `cancellation_reason`
 
 ## Related Components
 
 - **Backend**: `app/services/order.py`, `app/services/notifications.py`
-- **Frontend**: `ui/src/features/merchant/MerchantDashboard.kt`
-- **Database**: `orders`, `order_items`, `merchants`, `notifications` tables
+- **Frontend**: `ui/app/src/main/java/.../features/merchant/`
+- **Database**: `orders`, `order_items`, `restaurants`, `users` tables

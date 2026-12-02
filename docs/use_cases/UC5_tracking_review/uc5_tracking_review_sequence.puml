@@ -5,26 +5,30 @@ actor Customer
 participant "Android App" as App
 participant "Order Controller" as OrderCtrl
 participant "Order Service" as OrderSvc
+participant "Delivery Controller" as DeliveryCtrl
 participant "Delivery Service" as DeliverySvc
+participant "Review Controller" as ReviewCtrl
 participant "Review Service" as ReviewSvc
 participant "Repository" as Repo
 
 Customer -> App: Open order tracking
-App -> OrderCtrl: GET /orders/{id}
+App -> OrderCtrl: GET /v1/orders/{id}
 OrderCtrl -> OrderSvc: get_order(order_id)
 OrderSvc -> Repo: get_order(order_id)
 Repo --> OrderSvc: order
 OrderSvc --> OrderCtrl: order
 OrderCtrl --> App: order details
 
-App -> DeliverySvc: GET /deliveries/{order_id}/tracking
-DeliverySvc -> Repo: get_delivery_by_order(order_id)
+App -> DeliveryCtrl: GET /v1/deliveries/{order_id}/delivery
+DeliveryCtrl -> DeliverySvc: get_delivery_by_order(order_id)
+DeliverySvc -> Repo: get_by_order(order_id)
 Repo --> DeliverySvc: delivery
-DeliverySvc --> App: driver location, status
-App --> Customer: Show tracking map
+DeliverySvc --> DeliveryCtrl: delivery
+DeliveryCtrl --> App: driver info, status, tracking_url
+App --> Customer: Show tracking screen
 
 Customer -> App: Order delivered
-App -> OrderCtrl: GET /orders/{id}
+App -> OrderCtrl: GET /v1/orders/{id}
 OrderCtrl -> OrderSvc: get_order(order_id)
 OrderSvc -> Repo: get_order(order_id)
 Repo --> OrderSvc: order (DELIVERED)
@@ -33,21 +37,23 @@ OrderCtrl --> App: order delivered
 App --> Customer: Show review prompt
 
 Customer -> App: Submit review
-App -> OrderCtrl: POST /reviews
-OrderCtrl -> ReviewSvc: create_review(order_id, rating, comment)
-ReviewSvc -> Repo: save_review(review)
-ReviewSvc -> Repo: update_restaurant_rating(restaurant_id)
-ReviewSvc --> OrderCtrl: review created
-OrderCtrl --> App: success
+App -> ReviewCtrl: POST /v1/reviews/{order_id}/reviews
+ReviewCtrl -> ReviewSvc: create_review(order_id, rating, comment)
+ReviewSvc -> Repo: get_by_order(order_id)
+Repo --> ReviewSvc: no existing review
+ReviewSvc -> Repo: add(review)
+ReviewSvc -> Repo: recalculate_rating(restaurant_id)
+ReviewSvc --> ReviewCtrl: review created
+ReviewCtrl --> App: success
 App --> Customer: Review submitted
 
 Customer -> App: Reorder
-App -> OrderCtrl: POST /orders/reorder
+App -> OrderCtrl: POST /v1/orders/{order_id}/reorder
 OrderCtrl -> OrderSvc: reorder(order_id)
 OrderSvc -> Repo: get_order_items(order_id)
 Repo --> OrderSvc: items
-OrderSvc --> OrderCtrl: cart items
-OrderCtrl --> App: cart populated
+OrderSvc --> OrderCtrl: new order
+OrderCtrl --> App: order created
 App --> Customer: Ready for checkout
 
 @enduml

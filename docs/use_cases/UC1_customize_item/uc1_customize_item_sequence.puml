@@ -7,24 +7,26 @@ participant "REST API" as API
 participant "Repository" as Repo
 
 Customer -> App: Open app
-App -> API: GET /restaurants
+App -> API: GET /v1/restaurants
 API -> Repo: list_restaurants()
 Repo --> API: restaurants
 API --> App: restaurant list
 App --> Customer: Display restaurants
 
 Customer -> App: Select restaurant
-App -> API: GET /restaurants/{id}/menu
+App -> API: GET /v1/menu/{restaurant_id}/categories
+API -> Repo: list_categories(restaurant_id)
+Repo --> API: categories
+API --> App: categories
+
+App -> API: GET /v1/menu/{restaurant_id}/items
 API -> Repo: list_menu_items(restaurant_id)
-Repo --> API: menu items with categories
+Repo --> API: menu items with modifier groups
 API --> App: menu with categories
 App --> Customer: Display menu
 
 Customer -> App: Select item with modifiers
-App -> API: GET /menu-items/{id}/modifiers
-API -> Repo: get_modifier_groups(item_id)
-Repo --> API: modifier groups with options
-API --> App: modifiers
+App -> App: Read modifier_groups from menu item payload
 App --> Customer: Show modifier selection UI
 
 Customer -> App: Select modifiers

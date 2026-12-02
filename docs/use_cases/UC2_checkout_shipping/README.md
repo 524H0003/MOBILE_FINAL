@@ -68,13 +68,18 @@ Customer completes the ordering process by reviewing cart contents, providing sh
 ## Technical Notes
 
 - Order creation involves transaction management for data consistency
-- Payment integration with payment gateway (Stripe, PayPal, etc.)
-- Order status transitions: PENDING → CONFIRMED → PREPARING → READY → DELIVERING → COMPLETED
-- Real-time inventory reservation during checkout
+- Payment is provider-abstracted: `MockPaymentAdapter` by default, or the
+  MoMo / VNPay HTTP adapter when `payment_provider=LIVE`
+- Order status transitions: `PENDING` → `CONFIRMED` → `PREPARING` →
+  `READY_FOR_PICKUP` → `DISPATCHED` → `DELIVERING` → `DELIVERED`
+  (plus `CANCELLED` / `REFUNDED`)
+- The shipping address is stored as an `Address` value object (JSONB) carrying
+  `address`, `latitude`, and `longitude`
 - Notification system uses Server-Sent Events (SSE) for order updates
 
 ## Related Components
 
-- **Backend**: `app/services/order.py`, `app/services/payment.py`, `app/services/notifications.py`
-- **Frontend**: `ui/src/features/checkout/CheckoutScreen.kt`
-- **Database**: `orders`, `order_items`, `customers`, `payments` tables
+- **Backend**: `app/services/order.py`, `app/services/payment.py`,
+  `app/services/delivery.py`, `app/services/notifications.py`
+- **Frontend**: `ui/app/src/main/java/.../features/checkout/`
+- **Database**: `orders`, `order_items`, `users`, `payments` tables

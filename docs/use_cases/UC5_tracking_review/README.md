@@ -27,8 +27,10 @@ Customer tracks the real-time status of an active order and can quickly reorder 
 1. Customer opens the order tracking screen
 2. System fetches the current order status
 3. System subscribes to an SSE stream for live updates
-4. System displays order status timeline (Confirmed, Preparing, Ready, Delivering, Completed)
-5. Delivery partner location updates are pushed to the customer
+4. System displays order status timeline (Pending, Confirmed, Preparing,
+   Ready for pickup, Dispatched, Delivering, Delivered)
+5. Delivery partner details (driver name, phone, vehicle, tracking URL) are
+   shown from the `deliveries` record
 6. System shows the estimated delivery time
 7. On completion, system closes the SSE stream and shows the final status
 
@@ -73,14 +75,19 @@ Customer tracks the real-time status of an active order and can quickly reorder 
 
 ## Technical Notes
 
-- Live updates use Server-Sent Events (`GET /notifications/stream`)
-- Order status enum: `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `DELIVERING`, `COMPLETED`, `CANCELLED`
+- Live updates use Server-Sent Events (`GET /v1/notifications/stream`)
+- Order status enum: `PENDING`, `CONFIRMED`, `PREPARING`, `READY_FOR_PICKUP`,
+  `DISPATCHED`, `DELIVERING`, `DELIVERED`, `CANCELLED`, `REFUNDED`
+- Delivery status enum: `PENDING_DISPATCH`, `DRIVER_ASSIGNED`,
+  `DRIVER_EN_ROUTE_TO_PICKUP`, `PICKED_UP`, `IN_TRANSIT`, `DELIVERED`,
+  `FAILED`, `CANCELLED`
 - Reorder validates modifiers against the current `modifiers` table
 - Cached order history is stored locally on the device for offline viewing
 - Review submission after completion is handled by the reviews service
 
 ## Related Components
 
-- **Backend**: `app/services/order.py`, `app/services/notifications.py`, `app/services/review.py`
-- **Frontend**: `ui/src/features/orders/OrderTrackingScreen.kt`, `ui/src/features/orders/OrderHistoryScreen.kt`
+- **Backend**: `app/services/order.py`, `app/services/notifications.py`,
+  `app/services/review.py`
+- **Frontend**: `ui/app/src/main/java/.../features/orders/`
 - **Database**: `orders`, `order_items`, `deliveries`, `reviews` tables

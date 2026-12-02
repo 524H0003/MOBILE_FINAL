@@ -11,7 +11,7 @@ System automatically assigns available delivery partners to orders that are read
 
 ## Preconditions
 
-1. Order status is READY for pickup
+1. Order status is READY_FOR_PICKUP
 2. Delivery partners are available in the area
 3. Delivery partner is online and accepting orders
 
@@ -24,7 +24,7 @@ System automatically assigns available delivery partners to orders that are read
 
 ## Basic Flow
 
-1. System detects order status changed to READY
+1. System detects order status changed to READY_FOR_PICKUP
 2. System identifies available delivery partners in proximity
 3. System selects optimal partner based on distance, rating, and workload
 4. System sends dispatch notification to selected partner
@@ -34,7 +34,7 @@ System automatically assigns available delivery partners to orders that are read
 8. Partner picks up order and confirms pickup
 9. Partner delivers to customer
 10. Partner confirms delivery completion
-11. System updates order status to COMPLETED
+11. System updates order status to DELIVERED
 
 ## Alternative/Exception Flows
 
@@ -68,14 +68,24 @@ System automatically assigns available delivery partners to orders that are read
 
 ## Technical Notes
 
-- Dispatch algorithm considers: distance, partner rating, current workload, vehicle type
-- Real-time location tracking via GPS
-- Partner assignment uses WebSocket/SSE for instant notifications
-- Order status: READY → ASSIGNED → PICKED_UP → DELIVERING → COMPLETED
-- Fallback to manual dispatch if automated assignment fails
+- Dispatch is provider-driven: `DeliveryService.auto_dispatch()` calls the
+  configured delivery adapter (`MockDeliveryAdapter` by default, or the
+  AhaMove / Lalamove HTTP adapter when `delivery_provider_mode=LIVE`).
+- The adapter returns the driver assignment (name, phone, vehicle, license
+  plate, tracking URL) — the platform does not run its own partner-matching
+  algorithm or GPS tracking.
+- Distance and ETA come from the provider quote, computed from the
+  `Address.latitude` / `Address.longitude` of the pickup and dropoff points
+  (Haversine fallback of 3 km when coordinates are absent).
+- Real-time updates are pushed to the customer over SSE
+  (`GET /v1/notifications/stream`).
+- Delivery status: `PENDING → ASSIGNED → PICKED_UP → DELIVERING → DELIVERED`
+  (plus `FAILED` / `CANCELLED`), enforced by `Delivery.can_transition_to()`.
+- Order status: `READY_FOR_PICKUP → DISPATCHED → DELIVERED`.
 
 ## Related Components
 
-- **Backend**: `app/services/delivery.py`, `app/services/notifications.py`
-- **Frontend**: `ui/src/features/delivery/DeliveryPartnerApp.kt`
-- **Database**: `deliveries`, `delivery_partners`, `orders`, `locations` tables
+- **Backend**: `app/services/delivery.py`, `app/services/notifications.py`,
+  `app/adapters/delivery.py`
+- **Frontend**: `ui/app/src/main/java/.../features/delivery/`
+- **Database**: `deliveries`, `orders`, `restaurants` tables

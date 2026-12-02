@@ -4,27 +4,26 @@ title UC5: Tracking & Post-purchase - Activity Diagram
 start
 
 :Customer views order tracking;
-:Display real-time driver location;
+:Display driver info and delivery status;
 
 if (Order delivered?) then (yes)
   :Show delivered status;
   :Prompt for review;
-  
+
   if (Write review?) then (yes)
     :Enter rating (1-5);
     :Enter comment;
     :Upload images (optional);
     :Submit review;
-    :Update restaurant rating;
+    :Recalculate restaurant rating;
   else (no)
     :Skip review;
   endif
-  
+
   :Show reorder option;
-  
+
   if (Reorder?) then (yes)
-    :Add previous items to cart;
-    :Proceed to checkout;
+    :Create new order from previous items;
   else (no)
     :Return to home;
   endif
